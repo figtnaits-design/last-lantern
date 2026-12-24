@@ -23,7 +23,7 @@
     display: flex;
     justify-content: space-between;
     padding: 12px 18px 8px;
-    font-size: 20px;
+    font-size: 17px;
     font-weight: bold;
   }
   #panel { padding: 0 16px 4px; }
@@ -113,6 +113,8 @@
     border-radius: 16px;
     padding: 18px;
     box-sizing: border-box;
+    max-height: 88vh;
+    overflow-y: auto;
   }
   .box h2 { margin: 0 0 8px; font-size: 24px; text-align: center; }
   .box p { margin: 6px 0; font-size: 15px; text-align: center; }
@@ -172,7 +174,17 @@
         <p id="medDesc" style="text-align:left"></p>
         <button class="btn" id="buyMed"></button>
       </div>
-      <p class="muted">Оружие, броня и снаряжение появятся позже.<br>Пока магазин открыт, бой стоит на паузе.</p>
+      <div class="item">
+        <b>Оружие</b>
+        <p id="wCur" style="text-align:left"></p>
+        <button class="btn" id="buyW"></button>
+      </div>
+      <div class="item">
+        <b>Броня</b>
+        <p id="aCur" style="text-align:left"></p>
+        <button class="btn" id="buyA"></button>
+      </div>
+      <p class="muted">Снаряжение появится позже.<br>Пока магазин открыт, бой стоит на паузе.</p>
       <button class="btn" id="closeShop">Закрыть</button>
     </div>
   </div>
@@ -197,6 +209,35 @@
   var DEATH_ROLLBACK = 2;    // на сколько врагов назад при бесплатном возрождении
   var AD_SECONDS = 3;        // длительность "рекламы"-заглушки
 
+  var WEAPONS = [
+    { name: "Голые руки",     dmg: 0,  cost: 0,    gem: false },
+    { name: "Ржавый нож",     dmg: 2,  cost: 60,   gem: false },
+    { name: "Железный меч",   dmg: 5,  cost: 250,  gem: false },
+    { name: "Стальной клинок", dmg: 12, cost: 900,  gem: false },
+    { name: "Мифриловый меч", dmg: 30, cost: 3000, gem: false },
+    { name: "Меч Света",      dmg: 80, cost: 10,   gem: true }
+  ];
+  var ARMORS = [
+    { name: "Старая одежда",     red: 0,    cost: 0,    gem: false },
+    { name: "Кожаная куртка",    red: 0.10, cost: 50,   gem: false },
+    { name: "Кольчуга",          red: 0.25, cost: 220,  gem: false },
+    { name: "Стальные латы",     red: 0.40, cost: 800,  gem: false },
+    { name: "Мифриловая броня",  red: 0.55, cost: 2800, gem: false },
+    { name: "Броня Света",       red: 0.70, cost: 10,   gem: true }
+  ];
+
+  var COINS_PER_KILL = 4;
+  var COIN_TYPES = [
+    { id: "bronze", chance: 0.50, mult: 0.5, col: "#c77d3a", col2: "#8a4f1e" },
+    { id: "silver", chance: 0.30, mult: 1,   col: "#d5dbe3", col2: "#8b95a3" },
+    { id: "gold",   chance: 0.19, mult: 2.5, col: "#ffd54a", col2: "#b8860b" },
+    { id: "gem",    chance: 0.01, mult: 0,   col: "#6fe8ff", col2: "#1e9ac0" }
+  ];
+
+  function priceText(it) { return it.gem ? it.cost + " 💎" : it.cost + " зол."; }
+  function canPay(it) { return it.gem ? state.gems >= it.cost : state.gold >= it.cost; }
+  function pay(it) { if (it.gem) state.gems -= it.cost; else state.gold -= it.cost; }
+
   function $(id) { return document.getElementById(id); }
   var cv = $("c");
   var ctx = cv.getContext("2d");
@@ -208,16 +249,20 @@
   var deathModal = $("deathModal"), deathText = $("deathText");
   var reviveGoldBtn = $("reviveGold"), reviveAdBtn = $("reviveAd"), reviveBackBtn = $("reviveBack");
 
-  var state = { gold: 0, level: 1, power: 0, hp: 0, php: PMAX };
+  var state = { gold: 0, gems: 0, level: 1, power: 0, hp: 0, php: PMAX, weapon: 0, armor: 0 };
+  var wCur = $("wCur"), buyW = $("buyW"), aCur = $("aCur"), buyA = $("buyA");
   var shopOpen = false;
   var adBusy = false, adLeft = 0;
   var atkT = 0;
 
   function maxHp(l) { return Math.round(10 * Math.pow(1.22, l - 1)); }
   function reward(l) { return Math.floor(2 + l * 1.2); }
-  function dmg() { return 1 + state.power; }
+  function dmg() { return 1 + state.power + WEAPONS[state.weapon].dmg; }
   function cost() { return Math.ceil(10 * Math.pow(1.17, state.power)); }
-  function monDmg(l) { return Math.max(1, Math.round(2 * Math.pow(1.09, l - 1))); }
+  function monDmg(l) {
+    var base = 2 * Math.pow(1.09, l - 1);
+    return Math.max(1, Math.round(base * (1 - ARMORS[state.armor].red)));
+  }
   function medCost() { return Math.ceil(5 + state.level * 1.2); }
   function reviveCost() { return Math.ceil(25 + state.level * 5); }
   function paused() { return shopOpen || state.php <= 0; }
@@ -237,6 +282,9 @@
         state.power = num(s.power, 0, 0);
         state.hp = num(s.hp, 0, 1);
         state.php = num(s.php, PMAX, 0);
+        state.gems = num(s.gems, 0, 0);
+        state.weapon = Math.min(num(s.weapon, 0, 0), WEAPONS.length - 1);
+        state.armor = Math.min(num(s.armor, 0, 0), ARMORS.length - 1);
       }
     } catch (e) {}
     var m = maxHp(state.level);
@@ -249,7 +297,7 @@
   }
 
   function refreshUI() {
-    goldEl.textContent = "Золото: " + state.gold;
+    goldEl.textContent = "Золото: " + state.gold + "  💎 " + state.gems;
     lvlEl.textContent = "Этаж 1 · Враг " + state.level;
     upBtn.textContent = "Улучшить удар: " + dmg() + " → " + (dmg() + 1) + " (" + cost() + " зол.)";
     upBtn.className = state.gold >= cost() ? "" : "off";
@@ -257,7 +305,7 @@
     pfill.style.width = (Math.max(0, state.php) / PMAX * 100) + "%";
     ptxt.textContent = state.php + " / " + PMAX;
 
-    shopGold.textContent = "Золото: " + state.gold;
+    shopGold.textContent = "Золото: " + state.gold + "   💎 " + state.gems;
     medDesc.textContent = "Восстанавливает " + HEAL + " HP";
     var mc = medCost();
     if (state.php >= PMAX) {
@@ -266,6 +314,25 @@
     } else {
       buyMed.textContent = "Купить за " + mc + " зол.";
       buyMed.className = state.gold >= mc ? "btn" : "btn off";
+    }
+
+    var ow = WEAPONS[state.weapon], nw = WEAPONS[state.weapon + 1];
+    wCur.textContent = "Сейчас: " + ow.name + " (+" + ow.dmg + " к удару)";
+    if (nw) {
+      buyW.textContent = nw.name + " (+" + nw.dmg + ") — " + priceText(nw);
+      buyW.className = canPay(nw) ? "btn" : "btn off";
+    } else {
+      buyW.textContent = "Лучшее оружие куплено";
+      buyW.className = "btn off";
+    }
+    var oa = ARMORS[state.armor], na = ARMORS[state.armor + 1];
+    aCur.textContent = "Сейчас: " + oa.name + " (−" + Math.round(oa.red * 100) + "% урона)";
+    if (na) {
+      buyA.textContent = na.name + " (−" + Math.round(na.red * 100) + "%) — " + priceText(na);
+      buyA.className = canPay(na) ? "btn" : "btn off";
+    } else {
+      buyA.textContent = "Лучшая броня куплена";
+      buyA.className = "btn off";
     }
 
     deathText.textContent = "Враг №" + state.level + " оказался сильнее.";
@@ -478,6 +545,7 @@
   var hurt = 0;    // дрожь героя при ударе монстра
   var floats = [];
   var parts = [];
+  var coins = [];
   var last = 0;
 
   var GREENS = ["#4caf50", "#a5e6a0", "#2e7d32", "#4caf50"];
@@ -508,6 +576,76 @@
     });
   }
 
+  function rollCoin() {
+    var r = Math.random(), acc = 0;
+    for (var i = 0; i < COIN_TYPES.length; i++) {
+      acc += COIN_TYPES[i].chance;
+      if (r < acc) return COIN_TYPES[i];
+    }
+    return COIN_TYPES[0];
+  }
+
+  function dropCoins(r) {
+    var base = r / COINS_PER_KILL;
+    var gotGold = 0, gotGems = 0;
+    for (var i = 0; i < COINS_PER_KILL; i++) {
+      var ct = rollCoin();
+      var v = 1;
+      if (ct.id === "gem") gotGems += 1;
+      else { v = Math.max(1, Math.round(base * ct.mult)); gotGold += v; }
+      coins.push({
+        type: ct, v: v,
+        x: lay.cx + (Math.random() - 0.5) * lay.size * 0.3,
+        y: lay.groundY - lay.size * 0.5,
+        vx: (Math.random() - 0.5) * lay.px * 0.7,
+        vy: -lay.px * (1.5 + Math.random() * 0.5),
+        land: lay.groundY + Math.random() * lay.px * 4,
+        age: 0, ph: Math.random() * 6.28,
+        tx: W * 0.1, ty: 0
+      });
+    }
+    state.gold += gotGold;
+    state.gems += gotGems;
+    addFloat("+" + gotGold, "#f3d98b", Math.round(lay.px * 4), 0.016, 0);
+    if (gotGems > 0) {
+      addFloat("+" + gotGems + " 💎", "#6fe8ff", Math.round(lay.px * 4), 0.012, lay.size * 0.45);
+    }
+  }
+
+  function drawCoin(c, px) {
+    var s = Math.round(px * (c.type.id === "gem" ? 3 : 2.4));
+    var w = Math.max(2, Math.round(s * Math.max(0.25, Math.abs(Math.cos(c.age * 0.22 + c.ph)))));
+    var ins = Math.max(1, Math.round(px * 0.4));
+    var x = Math.round(c.x - w / 2), y = Math.round(c.y - s / 2);
+    if (c.type.id === "gem") {
+      ctx.fillStyle = c.type.col2;
+      ctx.beginPath();
+      ctx.moveTo(c.x, y - s * 0.2);
+      ctx.lineTo(c.x + w * 0.6, c.y);
+      ctx.lineTo(c.x, y + s * 1.2);
+      ctx.lineTo(c.x - w * 0.6, c.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = c.type.col;
+      ctx.beginPath();
+      ctx.moveTo(c.x, y + s * 0.1);
+      ctx.lineTo(c.x + w * 0.3, c.y);
+      ctx.lineTo(c.x, y + s * 0.9);
+      ctx.lineTo(c.x - w * 0.3, c.y);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = c.type.col2;
+      ctx.fillRect(x, y, w, s);
+      if (w > ins * 2 + 1) {
+        ctx.fillStyle = c.type.col;
+        ctx.fillRect(x + ins, y + ins, w - ins * 2, s - ins * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        ctx.fillRect(x + ins, y + ins, Math.max(1, ins), Math.max(1, ins));
+      }
+    }
+  }
+
   function react(crit) {
     flash = crit ? 1.8 : 0.8;
     hstep = 1;
@@ -530,13 +668,11 @@
     else addFloat("-" + d, "#ffffff", Math.round(lay.px * 3.5), 0.025);
 
     if (state.hp <= 0) {
-      var r = reward(state.level);
-      state.gold += r;
+      dropCoins(reward(state.level));
       state.level += 1;
       state.hp = maxHp(state.level);
       atkT = 0;
       spawnParts(30, true, true);
-      addFloat("+" + r, "#f3d98b", Math.round(lay.px * 4), 0.016, 0);
       save();
     }
     refreshUI();
@@ -577,6 +713,7 @@
     atkT = 0;
     floats.length = 0;
     parts.length = 0;
+    coins.length = 0;
     deathModal.classList.add("hidden");
     save();
     refreshUI();
@@ -636,6 +773,23 @@
     if (state.gold < c) return;
     state.gold -= c;
     state.php = Math.min(PMAX, state.php + HEAL);
+    save();
+    refreshUI();
+  });
+
+  buyW.addEventListener("click", function () {
+    var nw = WEAPONS[state.weapon + 1];
+    if (state.php <= 0 || !nw || !canPay(nw)) return;
+    pay(nw);
+    state.weapon += 1;
+    save();
+    refreshUI();
+  });
+  buyA.addEventListener("click", function () {
+    var na = ARMORS[state.armor + 1];
+    if (state.php <= 0 || !na || !canPay(na)) return;
+    pay(na);
+    state.armor += 1;
     save();
     refreshUI();
   });
@@ -756,6 +910,28 @@
       ctx.globalAlpha = Math.min(1, p.life * 1.5);
       ctx.fillStyle = p.col;
       ctx.fillRect(Math.round(p.x), Math.round(p.y), Math.round(p.s), Math.round(p.s));
+    }
+    ctx.globalAlpha = 1;
+
+    for (var ci = coins.length - 1; ci >= 0; ci--) {
+      var cn = coins[ci];
+      cn.age += dt;
+      if (cn.age < 45) {
+        cn.vy += px * 0.12 * dt;
+        cn.x += cn.vx * dt;
+        cn.y += cn.vy * dt;
+        if (cn.y > cn.land && cn.vy > 0) {
+          cn.y = cn.land;
+          cn.vy = -cn.vy * 0.45;
+          cn.vx *= 0.7;
+        }
+      } else {
+        var kk = 1 - Math.pow(0.88, dt);
+        cn.x += (cn.tx - cn.x) * kk;
+        cn.y += (cn.ty - cn.y) * kk;
+        if (cn.y < px * 2 || cn.age > 140) { coins.splice(ci, 1); continue; }
+      }
+      drawCoin(cn, px);
     }
     ctx.globalAlpha = 1;
 
