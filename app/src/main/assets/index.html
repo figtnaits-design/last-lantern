@@ -26,6 +26,17 @@
     font-size: 17px;
     font-weight: bold;
   }
+  .ico { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; box-sizing: border-box; }
+  .ico.coin {
+    border-radius: 50%;
+    border: 2px solid #8a6508;
+    background: radial-gradient(circle at 35% 30%, #fff3b0, #ffd54a 45%, #b8860b);
+  }
+  .ico.gem {
+    margin-left: 14px;
+    background: linear-gradient(135deg, #d8fbff, #6fe8ff 50%, #1e9ac0);
+    clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
+  }
   #panel { padding: 0 16px 4px; }
   .row { display: flex; align-items: center; margin-bottom: 6px; }
   .lab { width: 70px; font-size: 14px; font-weight: bold; }
@@ -145,7 +156,7 @@
 </head>
 <body>
   <div id="hud">
-    <div id="gold">Золото: 0</div>
+    <div id="gold"><span class="ico coin" id="goldIco"></span><span id="goldN">0</span><span class="ico gem" id="gemIco"></span><span id="gemN">0</span></div>
     <div id="lvl">Враг 1</div>
   </div>
   <div id="panel">
@@ -241,7 +252,7 @@
   function $(id) { return document.getElementById(id); }
   var cv = $("c");
   var ctx = cv.getContext("2d");
-  var goldEl = $("gold"), lvlEl = $("lvl"), upBtn = $("up"), atkBtn = $("atk");
+  var lvlEl = $("lvl"), upBtn = $("up"), atkBtn = $("atk");
   var pfill = $("pfill"), ptxt = $("ptxt"), pbar = $("pbar");
   var tfill = $("tfill"), ttxt = $("ttxt");
   var shopBtn = $("shopBtn"), shopModal = $("shopModal"), shopGold = $("shopGold");
@@ -251,14 +262,15 @@
 
   var state = { gold: 0, gems: 0, level: 1, power: 0, hp: 0, php: PMAX, weapon: 0, armor: 0 };
   var wCur = $("wCur"), buyW = $("buyW"), aCur = $("aCur"), buyA = $("buyA");
+  var goldN = $("goldN"), gemN = $("gemN");
   var shopOpen = false;
   var adBusy = false, adLeft = 0;
   var atkT = 0;
 
-  function maxHp(l) { return Math.round(10 * Math.pow(1.22, l - 1)); }
-  function reward(l) { return Math.floor(2 + l * 1.2); }
+  function maxHp(l) { return Math.round(10 * Math.pow(1.15, l - 1)); }
+  function reward(l) { return Math.floor(2 + l * 2); }
   function dmg() { return 1 + state.power + WEAPONS[state.weapon].dmg; }
-  function cost() { return Math.ceil(10 * Math.pow(1.17, state.power)); }
+  function cost() { return Math.ceil(10 * Math.pow(1.12, state.power)); }
   function monDmg(l) {
     var base = 2 * Math.pow(1.09, l - 1);
     return Math.max(1, Math.round(base * (1 - ARMORS[state.armor].red)));
@@ -297,7 +309,8 @@
   }
 
   function refreshUI() {
-    goldEl.textContent = "Золото: " + state.gold + "  💎 " + state.gems;
+    goldN.textContent = state.gold;
+    gemN.textContent = state.gems - gemPending;
     lvlEl.textContent = "Этаж 1 · Враг " + state.level;
     upBtn.textContent = "Улучшить удар: " + dmg() + " → " + (dmg() + 1) + " (" + cost() + " зол.)";
     upBtn.className = state.gold >= cost() ? "" : "off";
@@ -305,7 +318,7 @@
     pfill.style.width = (Math.max(0, state.php) / PMAX * 100) + "%";
     ptxt.textContent = state.php + " / " + PMAX;
 
-    shopGold.textContent = "Золото: " + state.gold + "   💎 " + state.gems;
+    shopGold.innerHTML = '<span class="ico coin"></span>' + state.gold + '<span class="ico gem"></span>' + (state.gems - gemPending);
     medDesc.textContent = "Восстанавливает " + HEAL + " HP";
     var mc = medCost();
     if (state.php >= PMAX) {
@@ -352,7 +365,7 @@
       reviveBackBtn.className = "btn";
     }
   }
-
+  
   // ---- Спрайты слизня 16x16 ----
   var PAL = { "1": "#12301f", "2": "#4caf50", "3": "#a5e6a0", "4": "#ffffff", "5": "#14121f", "6": "#2e7d32" };
   var ROWS_NORMAL = [
@@ -464,7 +477,7 @@
     }
     return c;
   })();
-  
+
   // ---- Холст и раскладка ----
   var dpr = 1, W = 300, H = 300;
   var lay = { cx: 150, hx: 80, groundY: 200, px: 4, size: 64, hs: 3 };
@@ -546,6 +559,7 @@
   var floats = [];
   var parts = [];
   var coins = [];
+  var gemPending = 0;   // алмазы, которые ещё летят к счётчику
   var last = 0;
 
   var GREENS = ["#4caf50", "#a5e6a0", "#2e7d32", "#4caf50"];
@@ -583,17 +597,23 @@
       if (r < acc) return COIN_TYPES[i];
     }
     return COIN_TYPES[0];
+      }
+  
+  function iconX(id) {
+    var ic = $(id).getBoundingClientRect(), cr = cv.getBoundingClientRect();
+    return (ic.left + ic.width / 2 - cr.left) * dpr;
   }
 
   function dropCoins(r) {
     var base = r / COINS_PER_KILL;
     var gotGold = 0, gotGems = 0;
+    var gx = iconX("goldIco"), gemx = iconX("gemIco");
     for (var i = 0; i < COINS_PER_KILL; i++) {
       var ct = rollCoin();
       var v = 1;
       if (ct.id === "gem") gotGems += 1;
       else { v = Math.max(1, Math.round(base * ct.mult)); gotGold += v; }
-      coins.push({
+      var c = {
         type: ct, v: v,
         x: lay.cx + (Math.random() - 0.5) * lay.size * 0.3,
         y: lay.groundY - lay.size * 0.5,
@@ -601,20 +621,25 @@
         vy: -lay.px * (1.5 + Math.random() * 0.5),
         land: lay.groundY + Math.random() * lay.px * 4,
         age: 0, ph: Math.random() * 6.28,
-        tx: W * 0.1, ty: 0
-      });
+        tx: gx, ty: 0
+      };
+      if (ct.id === "gem") {
+        c.sx = c.x; c.sy = c.y; c.k = 1; c.rot = 0; c.tx = gemx;
+      }
+      coins.push(c);
     }
     state.gold += gotGold;
     state.gems += gotGems;
-    addFloat("+" + gotGold, "#f3d98b", Math.round(lay.px * 4), 0.016, 0);
-    if (gotGems > 0) {
-      addFloat("+" + gotGems + " 💎", "#6fe8ff", Math.round(lay.px * 4), 0.012, lay.size * 0.45);
+    gemPending += gotGems;
+    if (gotGold > 0) {
+      addFloat("+" + gotGold, "#f3d98b", Math.round(lay.px * 4), 0.035, 0, lay.groundY - lay.size * 0.45);
     }
   }
 
   function drawCoin(c, px) {
     var s = Math.round(px * (c.type.id === "gem" ? 3 : 2.4));
-    var w = Math.max(2, Math.round(s * Math.max(0.25, Math.abs(Math.cos(c.age * 0.22 + c.ph)))));
+    var rot = (c.rot !== undefined) ? c.rot : c.age * 0.22 + c.ph;
+    var w = Math.max(2, Math.round(s * Math.max(0.25, Math.abs(Math.cos(rot)))));
     var ins = Math.max(1, Math.round(px * 0.4));
     var x = Math.round(c.x - w / 2), y = Math.round(c.y - s / 2);
     if (c.type.id === "gem") {
@@ -714,6 +739,7 @@
     floats.length = 0;
     parts.length = 0;
     coins.length = 0;
+    gemPending = 0;
     deathModal.classList.add("hidden");
     save();
     refreshUI();
@@ -797,7 +823,7 @@
   reviveGoldBtn.addEventListener("click", function () { revive("gold"); });
   reviveAdBtn.addEventListener("click", watchAd);
   reviveBackBtn.addEventListener("click", function () { revive("back"); });
-
+  
   // ---- Рисование ----
   function frame(t) {
     var dtms = last ? Math.min(50, t - last) : 16;
@@ -916,6 +942,39 @@
     for (var ci = coins.length - 1; ci >= 0; ci--) {
       var cn = coins[ci];
       cn.age += dt;
+      if (cn.type.id === "gem") {
+        var ga = cn.age;
+        cn.rot += (ga >= 40 && ga < 110 ? 0.4 : 0.2) * dt;
+        if (ga < 40) {
+          var ge = 1 - Math.pow(1 - ga / 40, 3);
+          cn.x = cn.sx + (W * 0.5 - cn.sx) * ge;
+          cn.y = cn.sy + (H * 0.38 - cn.sy) * ge;
+          cn.k = 1 + 1.6 * ge;
+        } else if (ga < 110) {
+          cn.x = W * 0.5;
+          cn.y = H * 0.38 + Math.sin(ga / 6) * px * 0.4;
+          cn.k = 2.6;
+        } else {
+          var gk = 1 - Math.pow(0.9, dt);
+          cn.x += (cn.tx - cn.x) * gk;
+          cn.y += (cn.ty - cn.y) * gk;
+          cn.k = Math.max(1, cn.k - 0.04 * dt);
+          if (cn.y < px * 2 || ga > 220) {
+            coins.splice(ci, 1);
+            gemPending = Math.max(0, gemPending - 1);
+            refreshUI();
+            continue;
+          }
+        }
+        var gr = px * 4 * cn.k;
+        var gg = ctx.createRadialGradient(cn.x, cn.y, 0, cn.x, cn.y, gr);
+        gg.addColorStop(0, "rgba(111,232,255,0.5)");
+        gg.addColorStop(1, "rgba(111,232,255,0)");
+        ctx.fillStyle = gg;
+        ctx.fillRect(cn.x - gr, cn.y - gr, gr * 2, gr * 2);
+        drawCoin(cn, px * cn.k);
+        continue;
+      }
       if (cn.age < 45) {
         cn.vy += px * 0.12 * dt;
         cn.x += cn.vx * dt;
