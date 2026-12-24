@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Последний Фонарь: проверка</title>
+<title>Последний Фонарь</title>
 <style>
   html, body {
     margin: 0;
@@ -11,50 +11,230 @@
     background: #14121f;
     color: #f3d98b;
     font-family: sans-serif;
+    overflow: hidden;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
-  body {
+  body { display: flex; flex-direction: column; }
+  #hud {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 24px;
+    justify-content: space-between;
+    padding: 14px 18px;
+    font-size: 20px;
+    font-weight: bold;
   }
-  h1 { font-size: 24px; margin: 0; }
-  #count { font-size: 64px; font-weight: bold; }
-  button {
-    font-size: 28px;
-    padding: 24px 40px;
+  #c { flex: 1; width: 100%; min-height: 0; display: block; touch-action: none; }
+  #shop { padding: 12px 16px 24px; }
+  #up {
+    width: 100%;
+    font-size: 18px;
+    padding: 16px 12px;
     border: 3px solid #f3d98b;
-    border-radius: 16px;
+    border-radius: 14px;
     background: #2a2540;
     color: #f3d98b;
   }
-  button:active { background: #3d3560; }
-  p { font-size: 14px; opacity: 0.7; margin: 0; }
+  #up:active { background: #3d3560; }
+  #up.off { opacity: 0.45; border-color: #6b6280; }
 </style>
 </head>
 <body>
-  <h1>Последний Фонарь</h1>
-  <div id="count">0</div>
-  <button id="btn">Зажечь свет</button>
-  <p id="info">Проверка сборки</p>
+  <div id="hud">
+    <div id="gold">Золото: 0</div>
+    <div id="lvl">Враг 1</div>
+  </div>
+  <canvas id="c"></canvas>
+  <div id="shop"><button id="up"></button></div>
 <script>
-  var count = 0;
-  try {
-    count = parseInt(localStorage.getItem("lantern_test") || "0", 10) || 0;
-  } catch (e) {}
-  var countEl = document.getElementById("count");
-  countEl.textContent = count;
-  document.getElementById("btn").addEventListener("click", function () {
-    count += 1;
-    countEl.textContent = count;
-    try { localStorage.setItem("lantern_test", String(count)); } catch (e) {}
+(function () {
+  var SAVE_KEY = "lantern_save_v1";
+  var cv = document.getElementById("c");
+  var ctx = cv.getContext("2d");
+  var goldEl = document.getElementById("gold");
+  var lvlEl = document.getElementById("lvl");
+  var upBtn = document.getElementById("up");
+
+  var state = { gold: 0, level: 1, power: 0, hp: 0 };
+
+  function maxHp(l) { return Math.round(10 * Math.pow(1.22, l - 1)); }
+  function reward(l) { return Math.floor(2 + l * 1.2); }
+  function dmg() { return 1 + state.power; }
+  function cost() { return Math.ceil(10 * Math.pow(1.17, state.power)); }
+
+  function num(v, d, min) {
+    v = Number(v);
+    return (isFinite(v) && v >= min) ? Math.floor(v) : d;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        state.gold = num(s.gold, 0, 0);
+        state.level = num(s.level, 1, 1);
+        state.power = num(s.power, 0, 0);
+        state.hp = num(s.hp, 0, 1);
+      }
+    } catch (e) {}
+    var m = maxHp(state.level);
+    if (state.hp < 1 || state.hp > m) state.hp = m;
+  }
+
+  function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function updateHud() {
+    goldEl.textContent = "Золото: " + state.gold;
+    lvlEl.textContent = "Враг " + state.level;
+    upBtn.textContent = "Улучшить удар: " + dmg() + " → " + (dmg() + 1) + " (" + cost() + " зол.)";
+    if (state.gold >= cost()) upBtn.className = ""; else upBtn.className = "off";
+  }
+
+  // Пиксельный слизень 16x16
+  var PAL = { "1": "#12301f", "2": "#4caf50", "3": "#a5e6a0", "4": "#ffffff", "5": "#14121f", "6": "#2e7d32" };
+  var ROWS = [
+    "................",
+    "................",
+    "................",
+    "......1111......",
+    "....11222211....",
+    "...1223222221...",
+    "..123322222221..",
+    "..122222222221..",
+    ".12222222222221.",
+    ".12245222245221.",
+    ".12255222255221.",
+    ".12222222222221.",
+    ".12222555522221.",
+    ".16666666666661.",
+    "..111111111111..",
+    "................"
+  ];
+  var spr = document.createElement("canvas");
+  spr.width = 16; spr.height = 16;
+  var sc = spr.getContext("2d");
+  for (var y = 0; y < 16; y++) {
+    for (var x = 0; x < 16; x++) {
+      var ch = ROWS[y].charAt(x);
+      if (PAL[ch]) { sc.fillStyle = PAL[ch]; sc.fillRect(x, y, 1, 1); }
+    }
+  }
+
+  var dpr = 1, W = 300, H = 300;
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    W = cv.width = Math.max(1, Math.floor(cv.clientWidth * dpr));
+    H = cv.height = Math.max(1, Math.floor(cv.clientHeight * dpr));
+  }
+  window.addEventListener("resize", resize);
+
+  var hitT = 0;
+  var mon = { x: 0, y: 0, w: 0, h: 0, pad: 0 };
+  var floats = [];
+
+  function hit(px, py) {
+    var d = dmg();
+    state.hp -= d;
+    hitT = 1;
+    floats.push({ x: px, y: py, a: 1, text: "-" + d });
+    if (state.hp <= 0) {
+      state.gold += reward(state.level);
+      state.level += 1;
+      state.hp = maxHp(state.level);
+      save();
+    }
+    updateHud();
+  }
+
+  cv.addEventListener("pointerdown", function (e) {
+    var r = cv.getBoundingClientRect();
+    var px = (e.clientX - r.left) * dpr;
+    var py = (e.clientY - r.top) * dpr;
+    var p = mon.pad;
+    if (px >= mon.x - p && px <= mon.x + mon.w + p && py >= mon.y - p && py <= mon.y + mon.h + p) {
+      hit(px, py);
+    }
   });
+
+  upBtn.addEventListener("click", function () {
+    if (state.gold >= cost()) {
+      state.gold -= cost();
+      state.power += 1;
+      save();
+      updateHud();
+    }
+  });
+
+  function frame(t) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#14121f";
+    ctx.fillRect(0, 0, W, H);
+
+    var cx = W / 2;
+    var groundY = H * 0.62;
+    var px = Math.max(4, Math.floor(Math.min(W * 0.7, H * 0.55) / 16));
+    var size = px * 16;
+
+    var g = ctx.createRadialGradient(cx, groundY - size / 2, size * 0.2, cx, groundY - size / 2, size * 1.6);
+    g.addColorStop(0, "rgba(243,217,139,0.25)");
+    g.addColorStop(1, "rgba(243,217,139,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(Math.round(cx - size * 0.4), Math.round(groundY), Math.round(size * 0.8), Math.round(px * 1.5));
+
+    hitT = Math.max(0, hitT - 0.08);
+    var bob = Math.sin(t / 400) * px * 0.5;
+    var w = size * (1 + 0.10 * hitT);
+    var h = size * (1 - 0.14 * hitT);
+    var x = Math.round(cx - w / 2);
+    var y = Math.round(groundY - h + bob);
+    ctx.drawImage(spr, 0, 0, 16, 16, x, y, Math.round(w), Math.round(h));
+    mon.x = x; mon.y = y; mon.w = w; mon.h = h; mon.pad = px * 3;
+
+    var bw = size * 1.2, bh = px * 2;
+    var bx = Math.round(cx - bw / 2), by = Math.round(groundY - size - px * 7);
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
+    ctx.fillStyle = "#5a1f2b";
+    ctx.fillRect(bx, by, bw, bh);
+    var frac = Math.max(0, Math.min(1, state.hp / maxHp(state.level)));
+    ctx.fillStyle = "#d9534f";
+    ctx.fillRect(bx, by, bw * frac, bh);
+    ctx.fillStyle = "#f3d98b";
+    ctx.font = "bold " + Math.round(px * 3) + "px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(state.hp + " / " + maxHp(state.level), cx, by - px * 1.5);
+
+    for (var i = floats.length - 1; i >= 0; i--) {
+      var f = floats[i];
+      f.y -= 1.2 * dpr;
+      f.a -= 0.025;
+      if (f.a <= 0) { floats.splice(i, 1); continue; }
+      ctx.globalAlpha = f.a;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold " + Math.round(px * 4) + "px sans-serif";
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.globalAlpha = 1;
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  document.addEventListener("visibilitychange", function () { if (document.hidden) save(); });
+  setInterval(save, 5000);
+
+  load();
+  resize();
+  updateHud();
+  requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
