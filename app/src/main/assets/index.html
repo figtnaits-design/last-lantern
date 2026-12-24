@@ -2,241 +2,460 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Последний Фонарь</title>
 <style>
+  * { box-sizing: border-box; }
+
   html, body {
-  margin: 0;
-  height: 100%;
-  background: #14121f;
-  color: #f3d98b;
-  font-family: sans-serif;
-  overflow: hidden;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+    margin: 0;
+    height: 100%;
+    background: #14121f;
+    color: #f3d98b;
+    font-family: sans-serif;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
-  body { display: flex; flex-direction: column; }
+
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: 2px solid #fff3b0;
+    outline-offset: 3px;
+  }
+
   #hud {
-  display: flex;
-  justify-content: space-between;
-  padding: 12px 18px 8px;
-  font-size: 17px;
-  font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 18px 8px;
+    font-size: 17px;
+    font-weight: bold;
   }
-  .ico { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; box-sizing: border-box; }
+
+  .ico {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    vertical-align: -3px;
+    margin-right: 6px;
+  }
+
   .ico.coin {
-  border-radius: 50%;
-  border: 2px solid #8a6508;
-  background: radial-gradient(circle at 35% 30%, #fff3b0, #ffd54a 45%, #b8860b);
+    border-radius: 50%;
+    border: 2px solid #8a6508;
+    background: radial-gradient(
+      circle at 35% 30%, #fff3b0, #ffd54a 45%, #b8860b
+    );
   }
+
   .ico.gem {
-  margin-left: 14px;
-  background: linear-gradient(135deg, #d8fbff, #6fe8ff 50%, #1e9ac0);
-  clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
+    margin-left: 14px;
+    background: linear-gradient(
+      135deg, #d8fbff, #6fe8ff 50%, #1e9ac0
+    );
+    clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
   }
+
   #panel { padding: 0 16px 4px; }
-  .row { display: flex; align-items: center; margin-bottom: 6px; }
-  .lab { width: 70px; font-size: 14px; font-weight: bold; }
-  .bar {
-  position: relative;
-  flex: 1;
-  height: 22px;
-  background: #2a2540;
-  border: 2px solid #6b6280;
-  border-radius: 8px;
-  overflow: hidden;
+
+  .row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 6px;
   }
+
+  .lab {
+    width: 70px;
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: bold;
+  }
+
+  .bar {
+    position: relative;
+    flex: 1;
+    height: 26px;
+    background: #2a2540;
+    border: 2px solid #6b6280;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
   .bar.hit { border-color: #ff6b6b; }
-  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; }
+
+  .fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+  }
+
   #pfill { background: #3fa34d; }
   #tfill { background: #d9a441; width: 0; }
   #tfill.warn { background: #e0483f; }
+
   .bar span {
-  position: absolute;
-  left: 0; right: 0; top: 0;
-  line-height: 22px;
-  text-align: center;
-  font-size: 13px;
-  font-weight: bold;
-  color: #ffffff;
-  text-shadow: 0 1px 2px #000;
+    position: absolute;
+    inset: 0;
+    line-height: 22px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffffff;
+    text-shadow: 0 1px 2px #000;
+    white-space: nowrap;
   }
-  #c { flex: 1; width: 100%; min-height: 0; display: block; touch-action: none; }
+
+  #c {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    display: block;
+    touch-action: none;
+    image-rendering: pixelated;
+  }
+
   #shop { padding: 8px 16px 6px; }
+
   #up {
-  width: 100%;
-  font-size: 17px;
-  padding: 14px 12px;
-  border: 3px solid #f3d98b;
-  border-radius: 14px;
-  background: #2a2540;
-  color: #f3d98b;
-  outline: none;
+    width: 100%;
+    font-size: 17px;
+    padding: 14px 12px;
+    border: 3px solid #f3d98b;
+    border-radius: 14px;
+    background: #2a2540;
+    color: #f3d98b;
   }
+
   #up:active { background: #3d3560; }
   #up.off { opacity: 0.45; border-color: #6b6280; }
-  #bottom { display: flex; gap: 10px; padding: 6px 16px 30px; }
+
+  #bottom {
+    display: flex;
+    gap: 10px;
+    padding: 6px 16px 30px;
+    padding-bottom: max(30px, env(safe-area-inset-bottom));
+  }
+
   #shopBtn {
-  flex: 0 0 32%;
-  height: 88px;
-  font-size: 18px;
-  font-weight: bold;
-  border: 3px solid #f3d98b;
-  border-radius: 20px;
-  background: #2a2540;
-  color: #f3d98b;
-  outline: none;
+    flex: 0 0 32%;
+    height: 88px;
+    font-size: 18px;
+    font-weight: bold;
+    border: 3px solid #f3d98b;
+    border-radius: 20px;
+    background: #2a2540;
+    color: #f3d98b;
   }
+
   #shopBtn:active { background: #3d3560; }
+
   #atk {
-  flex: 1;
-  height: 88px;
-  font-size: 30px;
-  font-weight: bold;
-  letter-spacing: 3px;
-  border: 4px solid #f3d98b;
-  border-radius: 20px;
-  background: #5a1f2b;
-  color: #f3d98b;
-  outline: none;
-  touch-action: manipulation;
+    flex: 1;
+    min-width: 0;
+    height: 88px;
+    font-size: 30px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    border: 4px solid #f3d98b;
+    border-radius: 20px;
+    background: #5a1f2b;
+    color: #f3d98b;
+    touch-action: manipulation;
   }
-  #atk.down { transform: scale(0.96); background: #8a2f42; }
+
+  #atk.down {
+    transform: scale(0.96);
+    background: #8a2f42;
+  }
 
   .modal {
-  position: fixed;
-  left: 0; top: 0; right: 0; bottom: 0;
-  background: rgba(10, 8, 20, 0.88);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10;
+    position: fixed;
+    inset: 0;
+    padding: 12px 0;
+    background: rgba(10, 8, 20, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
   }
+
   .modal.hidden { display: none; }
+
   .box {
-  width: 86%;
-  max-width: 420px;
-  background: #1d1a30;
-  border: 3px solid #f3d98b;
-  border-radius: 16px;
-  padding: 18px;
-  box-sizing: border-box;
-  max-height: 88vh;
-  overflow-y: auto;
+    width: 86%;
+    max-width: 420px;
+    background: #1d1a30;
+    border: 3px solid #f3d98b;
+    border-radius: 16px;
+    padding: 18px;
+    max-height: 88vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
-  .box h2 { margin: 0 0 8px; font-size: 24px; text-align: center; }
-  .box p { margin: 6px 0; font-size: 15px; text-align: center; }
+
+  .box h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    text-align: center;
+  }
+
+  .box p {
+    margin: 6px 0;
+    font-size: 15px;
+    text-align: center;
+  }
+
+  #shopModal .box { position: relative; }
+
+  #shopX {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 2px solid #3a3158;
+    border-radius: 8px;
+    background: #1d1830;
+    color: #f3d98b;
+    font-size: 24px;
+    line-height: 1;
+    touch-action: manipulation;
+  }
+
+  #shopX:active { background: #3d3560; }
+
   .muted { color: #8d86a6; font-size: 13px; }
+
   .item {
-  margin: 12px 0 4px;
-  padding: 12px;
-  background: #2a2540;
-  border-radius: 12px;
+    margin: 12px 0 4px;
+    padding: 12px;
+    background: #2a2540;
+    border-radius: 12px;
   }
+
   .item b { font-size: 18px; }
+
   .btn {
-  display: block;
-  width: 100%;
-  margin-top: 10px;
-  padding: 14px 10px;
-  font-size: 17px;
-  font-weight: bold;
-  border: 3px solid #f3d98b;
-  border-radius: 14px;
-  background: #2a2540;
-  color: #f3d98b;
-  outline: none;
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 14px 10px;
+    font-size: 17px;
+    font-weight: bold;
+    border: 3px solid #f3d98b;
+    border-radius: 14px;
+    background: #2a2540;
+    color: #f3d98b;
   }
+
   .btn:active { background: #3d3560; }
   .btn.off { opacity: 0.45; border-color: #6b6280; }
 
-  #statLine { margin: 4px 0 8px; text-align: center; font-size: 13px; color: #cfc8e8; }
-  #tabs { display: flex; gap: 6px; margin-bottom: 8px; }
-  #tabs button { flex: 1; padding: 10px 4px; font-size: 14px; font-weight: bold; border: 2px solid #6b6280; border-radius: 10px; background: #2a2540; color: #f3d98b; outline: none; }
-  #tabs button.on { border-color: #f3d98b; background: #3d3560; }
-  .sh { margin: 10px 0 4px; font-size: 13px; font-weight: bold; color: #8d86a6; }
-  .gi { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; background: #2a2540; border: 2px solid #6b6280; border-radius: 10px; }
+  #statLine {
+    margin: 4px 0 8px;
+    text-align: center;
+    font-size: 13px;
+    color: #cfc8e8;
+  }
+
+  #tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  #tabs button {
+    flex: 1;
+    padding: 10px 4px;
+    font-size: 14px;
+    font-weight: bold;
+    border: 2px solid #6b6280;
+    border-radius: 10px;
+    background: #2a2540;
+    color: #f3d98b;
+  }
+
+  #tabs button.on {
+    border-color: #f3d98b;
+    background: #3d3560;
+  }
+
+  .sh {
+    margin: 10px 0 4px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #8d86a6;
+  }
+
+  .gi {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    margin-bottom: 6px;
+    background: #2a2540;
+    border: 2px solid #6b6280;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
   .gi.off { opacity: 0.5; }
   .gi.own { opacity: 0.65; }
   .gi.leg { box-shadow: 0 0 10px #ffb733; }
-  .gi canvas { width: 42px; height: 42px; flex: none; image-rendering: pixelated; background: #14121f; border: 2px solid #3d3560; border-radius: 8px; box-sizing: border-box; }
-  .gt { flex: 1; min-width: 0; font-size: 12px; color: #cfc8e8; text-align: left; }
+
+  .gi canvas {
+    width: 42px;
+    height: 42px;
+    flex: none;
+    image-rendering: pixelated;
+    background: #14121f;
+    border: 2px solid #3d3560;
+    border-radius: 8px;
+  }
+
+  .gt {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    color: #cfc8e8;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
   .gt b { display: block; font-size: 15px; }
-  .gt em { display: block; margin-top: 2px; font-style: normal; font-weight: bold; color: #f3d98b; font-size: 13px; }
+
+  .gt em {
+    display: block;
+    margin-top: 2px;
+    font-style: normal;
+    font-weight: bold;
+    color: #f3d98b;
+    font-size: 13px;
+  }
+
+  @media (max-height: 540px) {
+    #hud { padding-top: 6px; }
+    #bottom { padding-bottom: 8px; }
+    #atk, #shopBtn { height: 56px; }
+    #up { padding: 8px; font-size: 15px; }
+  }
 </style>
 </head>
 <body>
   <div id="hud">
-  <div id="gold"><span class="ico coin" id="goldIco"></span><span id="goldN">0</span><span class="ico gem" id="gemIco"></span><span id="gemN">0</span></div>
-  <div id="lvl">Этаж 1</div>
+    <div id="gold">
+      <span class="ico coin" id="goldIco"></span><span id="goldN">0</span>
+      <span class="ico gem" id="gemIco"></span><span id="gemN">0</span>
+    </div>
+    <div id="lvl">Этаж 1</div>
   </div>
+
   <div id="panel">
-  <div class="row">
-  <div class="lab">Вы</div>
-  <div class="bar" id="pbar"><div class="fill" id="pfill"></div><span id="ptxt"></span></div>
+    <div class="row">
+      <div class="lab">Вы</div>
+      <div class="bar" id="pbar">
+        <div class="fill" id="pfill"></div>
+        <span id="ptxt"></span>
+      </div>
+    </div>
+    <div class="row">
+      <div class="lab">Монстр</div>
+      <div class="bar">
+        <div class="fill" id="tfill"></div>
+        <span id="ttxt"></span>
+      </div>
+    </div>
   </div>
-  <div class="row">
-  <div class="lab">Монстр</div>
-  <div class="bar"><div class="fill" id="tfill"></div><span id="ttxt"></span></div>
-  </div>
-  </div>
+
   <canvas id="c"></canvas>
-  <div id="shop"><button id="up"></button></div>
+
+  <div id="shop">
+    <button id="up" type="button"></button>
+  </div>
+
   <div id="bottom">
-  <button id="shopBtn">Магазин</button>
-  <button id="atk">УДАР</button>
+    <button id="shopBtn" type="button">Магазин</button>
+    <button id="atk" type="button">УДАР</button>
   </div>
 
-  <div id="shopModal" class="modal hidden">
-  <div class="box">
-  <h2>Магазин</h2>
-  <p id="shopGold"></p>
-  <div class="item">
-  <b>Аптечка</b>
-  <p id="medDesc" style="text-align:left"></p>
-  <button class="btn" id="buyMed"></button>
-  </div>
-  <div id="statLine"></div>
-  <div id="tabs">
-  <button id="tab0">Оружие</button>
-  <button id="tab1">Броня</button>
-  <button id="tab2">💎 Алмазы</button>
-  </div>
-  <div id="shopList"></div>
-  <p class="muted">Пока магазин открыт, бой стоит на паузе.</p>
-  <button class="btn" id="closeShop">Закрыть</button>
-  </div>
+  <div id="shopModal" class="modal hidden"
+       role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+    <div class="box">
+      <button id="shopX" type="button" aria-label="Закрыть магазин">×</button>
+      <h2 id="shopTitle">Магазин</h2>
+      <p id="shopGold"></p>
+
+      <div class="item">
+        <b>Аптечка</b>
+        <p id="medDesc" style="text-align:left"></p>
+        <button class="btn" id="buyMed" type="button"></button>
+      </div>
+
+      <div id="statLine"></div>
+
+      <div id="tabs">
+        <button id="tab0" type="button">Оружие</button>
+        <button id="tab1" type="button">Броня</button>
+        <button id="tab2" type="button">💎 Алмазы</button>
+      </div>
+
+      <div id="shopList"></div>
+      <p class="muted">Пока магазин открыт, бой стоит на паузе.</p>
+      <button class="btn" id="closeShop" type="button">Закрыть</button>
+    </div>
   </div>
 
-  <div id="deathModal" class="modal hidden">
-  <div class="box">
-  <h2>Вы погибли</h2>
-  <p id="deathText"></p>
-  <button class="btn" id="reviveGold"></button>
-  <button class="btn" id="reviveAd"></button>
-  <button class="btn" id="reviveBack"></button>
+  <div id="deathModal" class="modal hidden"
+       role="dialog" aria-modal="true" aria-labelledby="deathTitle">
+    <div class="box">
+      <h2 id="deathTitle">Вы погибли</h2>
+      <p id="deathText"></p>
+      <button class="btn" id="reviveGold" type="button"></button>
+      <button class="btn" id="reviveAd" type="button"></button>
+      <button class="btn" id="reviveBack" type="button"></button>
+    </div>
   </div>
-  </div>
-  <script>
+
+<script>
 (function () {
+  "use strict";
+    // ---- Настройки и сохранение ----
   var SAVE_KEY = "lantern_save_v1";
-  var BASE_CRIT = 0.10;      // базовый шанс крита
-  var BASE_CMULT = 3;        // базовый множитель крита
-  var PMAX = 100;            // базовое здоровье игрока
-  var HEAL = 50;             // лечение аптечки
+  var BASE_CRIT = 0.10;
+  var BASE_CMULT = 3;
+  var PMAX = 100;
+  var HEAL = 50;
   var DEATH_ROLLBACK = 2;
   var AD_SECONDS = 3;
 
   var RARITY = [
-    { name: "Обычное",     col: "#b5b5c0" },
-    { name: "Необычное",   col: "#5ec96a" },
-    { name: "Редкое",      col: "#4a9cf0" },
-    { name: "Эпическое",   col: "#b45cf0" },
+    { name: "Обычное", col: "#b5b5c0" },
+    { name: "Необычное", col: "#5ec96a" },
+    { name: "Редкое", col: "#4a9cf0" },
+    { name: "Эпическое", col: "#b45cf0" },
     { name: "Легендарное", col: "#ffb733" }
   ];
+
   var SLOTS = [
     { id: "w", name: "Оружие" },
     { id: "h", name: "Шлем" },
@@ -245,111 +464,368 @@
     { id: "b", name: "Ботинки" }
   ];
 
-  // Индекс предмета = индекс редкости. Последний (4) - за алмазы.
-  // s: dmg урон, hp макс.HP, red -% урона, crit +% крита, cm +множитель крита,
-  // dbl % двойного удара, gold +% золота, gemc +% шанса алмаза,
-  // thorn % шипов, heal HP за убийство, dodge % уклонения, slow +% к интервалу удара монстра
+  // Индекс предмета совпадает с индексом редкости.
+  // Последний предмет каждого слота покупается за алмазы.
   var ITEMS = {
     w: [
-      { n: "Ржавый нож",      cost: 60,   s: { dmg: 2,  dbl: 10 } },
-      { n: "Железный меч",    cost: 250,  s: { dmg: 5,  crit: 8 } },
-      { n: "Стальной клинок", cost: 900,  s: { dmg: 12, crit: 10, cm: 1 } },
-      { n: "Мифриловый меч",  cost: 3000, s: { dmg: 30, crit: 10, gold: 25, dbl: 10 } },
-      { n: "Меч Света",       cost: 15, gem: true, s: { dmg: 80, crit: 15, cm: 1, dbl: 15, gold: 15 } }
+      {
+        n: "Ржавый нож",
+        cost: 60,
+        s: { dmg: 2, dbl: 10 }
+      },
+      {
+        n: "Железный меч",
+        cost: 250,
+        s: { dmg: 5, crit: 8 }
+      },
+      {
+        n: "Стальной клинок",
+        cost: 900,
+        s: { dmg: 12, crit: 10, cm: 1 }
+      },
+      {
+        n: "Мифриловый меч",
+        cost: 3000,
+        s: { dmg: 30, crit: 10, gold: 25, dbl: 10 }
+      },
+      {
+        n: "Меч Света",
+        cost: 15,
+        gem: true,
+        s: { dmg: 80, crit: 15, cm: 1, dbl: 15, gold: 15 }
+      }
     ],
+
     h: [
-      { n: "Кожаный шлем",     cost: 40,   s: { hp: 10, gemc: 0.5 } },
-      { n: "Железный шлем",    cost: 160,  s: { hp: 20, gemc: 1 } },
-      { n: "Стальной шлем",    cost: 600,  s: { hp: 35, gemc: 2 } },
-      { n: "Мифриловый шлем",  cost: 2200, s: { hp: 50, gemc: 3 } },
-      { n: "Шлем Рассвета",    cost: 10, gem: true, s: { hp: 70, gemc: 5 } }
+      {
+        n: "Кожаный шлем",
+        cost: 40,
+        s: { hp: 10, gemc: 0.5 }
+      },
+      {
+        n: "Железный шлем",
+        cost: 160,
+        s: { hp: 20, gemc: 1 }
+      },
+      {
+        n: "Стальной шлем",
+        cost: 600,
+        s: { hp: 35, gemc: 2 }
+      },
+      {
+        n: "Мифриловый шлем",
+        cost: 2200,
+        s: { hp: 50, gemc: 3 }
+      },
+      {
+        n: "Шлем Рассвета",
+        cost: 10,
+        gem: true,
+        s: { hp: 70, gemc: 5 }
+      }
     ],
+
     c: [
-      { n: "Кожаная куртка",       cost: 70,   s: { red: 8,  thorn: 5 } },
-      { n: "Кольчуга",             cost: 280,  s: { red: 14, thorn: 8 } },
-      { n: "Стальной нагрудник",   cost: 1000, s: { red: 20, thorn: 12 } },
-      { n: "Мифриловый нагрудник", cost: 3600, s: { red: 25, thorn: 18 } },
-      { n: "Нагрудник Света",      cost: 15, gem: true, s: { red: 30, thorn: 25 } }
+      {
+        n: "Кожаная куртка",
+        cost: 70,
+        s: { red: 8, thorn: 5 }
+      },
+      {
+        n: "Кольчуга",
+        cost: 280,
+        s: { red: 14, thorn: 8 }
+      },
+      {
+        n: "Стальной нагрудник",
+        cost: 1000,
+        s: { red: 20, thorn: 12 }
+      },
+      {
+        n: "Мифриловый нагрудник",
+        cost: 3600,
+        s: { red: 25, thorn: 18 }
+      },
+      {
+        n: "Нагрудник Света",
+        cost: 15,
+        gem: true,
+        s: { red: 30, thorn: 25 }
+      }
     ],
+
     l: [
-      { n: "Кожаные поножи",      cost: 50,   s: { red: 4,  heal: 1 } },
-      { n: "Кольчужные поножи",   cost: 200,  s: { red: 8,  heal: 2 } },
-      { n: "Стальные поножи",     cost: 750,  s: { red: 12, heal: 3 } },
-      { n: "Мифриловые поножи",   cost: 2800, s: { red: 15, heal: 5 } },
-      { n: "Поножи Света",        cost: 10, gem: true, s: { red: 18, heal: 8 } }
+      {
+        n: "Кожаные поножи",
+        cost: 50,
+        s: { red: 4, heal: 1 }
+      },
+      {
+        n: "Кольчужные поножи",
+        cost: 200,
+        s: { red: 8, heal: 2 }
+      },
+      {
+        n: "Стальные поножи",
+        cost: 750,
+        s: { red: 12, heal: 3 }
+      },
+      {
+        n: "Мифриловые поножи",
+        cost: 2800,
+        s: { red: 15, heal: 5 }
+      },
+      {
+        n: "Поножи Света",
+        cost: 10,
+        gem: true,
+        s: { red: 18, heal: 8 }
+      }
     ],
+
     b: [
-      { n: "Кожаные ботинки",  cost: 40,   s: { dodge: 3 } },
-      { n: "Железные сапоги",  cost: 150,  s: { dodge: 5,  slow: 4 } },
-      { n: "Стальные сапоги",  cost: 550,  s: { dodge: 8,  slow: 8 } },
-      { n: "Мифриловые сапоги", cost: 2000, s: { dodge: 11, slow: 12 } },
-      { n: "Сапоги Ветра",     cost: 8, gem: true, s: { dodge: 15, slow: 20 } }
+      {
+        n: "Кожаные ботинки",
+        cost: 40,
+        s: { dodge: 3 }
+      },
+      {
+        n: "Железные сапоги",
+        cost: 150,
+        s: { dodge: 5, slow: 4 }
+      },
+      {
+        n: "Стальные сапоги",
+        cost: 550,
+        s: { dodge: 8, slow: 8 }
+      },
+      {
+        n: "Мифриловые сапоги",
+        cost: 2000,
+        s: { dodge: 11, slow: 12 }
+      },
+      {
+        n: "Сапоги Ветра",
+        cost: 8,
+        gem: true,
+        s: { dodge: 15, slow: 20 }
+      }
     ]
   };
 
-  // ---- Монстры (характеристики фиксированные) ----
+  // ---- Монстры ----
   var MONSTERS = [
-    { name: "Слизень",      hp: 20,  dmg: 2,  interval: 2000, reward: 5,  scale: 1.0,
-      chance: [0.70, 0.21, 0.08, 0.01], cols: ["#4caf50", "#a5e6a0", "#2e7d32", "#4caf50"] },
-    { name: "Летучая мышь", hp: 40,  dmg: 5,  interval: 1200, reward: 10, scale: 0.95,
-      chance: [0.55, 0.30, 0.13, 0.02], cols: ["#7a4bb8", "#a47be0", "#4a2a75", "#7a4bb8"] },
-    { name: "Гоблин",       hp: 80,  dmg: 10, interval: 1700, reward: 20, scale: 1.05,
-      chance: [0.42, 0.32, 0.23, 0.03], cols: ["#6aa84f", "#9ad37a", "#8a5a2b", "#6aa84f"] },
-    { name: "Орк",          hp: 120, dmg: 15, interval: 2600, reward: 30, scale: 1.15,
-      chance: [0.30, 0.33, 0.32, 0.05], cols: ["#4e7a3a", "#78a860", "#6b6b7a", "#4e7a3a"] },
-    { name: "Демон",        hp: 250, dmg: 40, interval: 3200, reward: 80, scale: 1.25,
-      chance: [0.15, 0.27, 0.50, 0.08], cols: ["#c0392b", "#e8604a", "#ff8a2a", "#c0392b"] }
+    {
+      name: "Слизень",
+      hp: 20,
+      dmg: 2,
+      interval: 2000,
+      reward: 5,
+      scale: 1.0,
+      chance: [0.70, 0.21, 0.08, 0.01],
+      cols: ["#4caf50", "#a5e6a0", "#2e7d32", "#4caf50"]
+    },
+    {
+      name: "Летучая мышь",
+      hp: 40,
+      dmg: 5,
+      interval: 1200,
+      reward: 10,
+      scale: 0.95,
+      chance: [0.55, 0.30, 0.13, 0.02],
+      cols: ["#7a4bb8", "#a47be0", "#4a2a75", "#7a4bb8"]
+    },
+    {
+      name: "Гоблин",
+      hp: 80,
+      dmg: 10,
+      interval: 1700,
+      reward: 20,
+      scale: 1.05,
+      chance: [0.42, 0.32, 0.23, 0.03],
+      cols: ["#6aa84f", "#9ad37a", "#8a5a2b", "#6aa84f"]
+    },
+    {
+      name: "Орк",
+      hp: 120,
+      dmg: 15,
+      interval: 2600,
+      reward: 30,
+      scale: 1.15,
+      chance: [0.30, 0.33, 0.32, 0.05],
+      cols: ["#4e7a3a", "#78a860", "#6b6b7a", "#4e7a3a"]
+    },
+    {
+      name: "Демон",
+      hp: 250,
+      dmg: 40,
+      interval: 3200,
+      reward: 80,
+      scale: 1.25,
+      chance: [0.15, 0.27, 0.50, 0.08],
+      cols: ["#c0392b", "#e8604a", "#ff8a2a", "#c0392b"]
+    }
   ];
 
   var COIN_TYPES = [
-    { id: "bronze", mult: 0.5, col: "#c77d3a", col2: "#8a4f1e" },
-    { id: "silver", mult: 1,   col: "#d5dbe3", col2: "#8b95a3" },
-    { id: "gold",   mult: 2.5, col: "#ffd54a", col2: "#b8860b" },
-    { id: "gem",    mult: 0,   col: "#6fe8ff", col2: "#1e9ac0" }
+    {
+      id: "bronze",
+      mult: 0.5,
+      col: "#c77d3a",
+      col2: "#8a4f1e"
+    },
+    {
+      id: "silver",
+      mult: 1,
+      col: "#d5dbe3",
+      col2: "#8b95a3"
+    },
+    {
+      id: "gold",
+      mult: 2.5,
+      col: "#ffd54a",
+      col2: "#b8860b"
+    },
+    {
+      id: "gem",
+      mult: 0,
+      col: "#6fe8ff",
+      col2: "#1e9ac0"
+    }
   ];
+
   var COINS_PER_KILL = 4;
 
-  function priceText(it) { return it.gem ? it.cost + " 💎" : it.cost + " зол."; }
-  function canPay(it) { return it.gem ? state.gems >= it.cost : state.gold >= it.cost; }
-  function pay(it) { if (it.gem) state.gems -= it.cost; else state.gold -= it.cost; }
+  // ---- Элементы интерфейса ----
+  function $(id) {
+    return document.getElementById(id);
+  }
 
-  function $(id) { return document.getElementById(id); }
   var cv = $("c");
   var ctx = cv.getContext("2d");
-  var lvlEl = $("lvl"), upBtn = $("up"), atkBtn = $("atk");
-  var pfill = $("pfill"), ptxt = $("ptxt"), pbar = $("pbar");
-  var tfill = $("tfill"), ttxt = $("ttxt");
-  var shopBtn = $("shopBtn"), shopModal = $("shopModal"), shopGold = $("shopGold");
-  var medDesc = $("medDesc"), buyMed = $("buyMed"), closeShop = $("closeShop");
-  var statLine = $("statLine"), shopList = $("shopList");
-  var deathModal = $("deathModal"), deathText = $("deathText");
-  var reviveGoldBtn = $("reviveGold"), reviveAdBtn = $("reviveAd"), reviveBackBtn = $("reviveBack");
 
-  // eq: номер надетого предмета в слоте, -1 = ничего
-  var state = { gold: 0, gems: 0, level: 1, power: 0, hp: 0, php: PMAX,
-                eq: { w: -1, h: -1, c: -1, l: -1, b: -1 } };
-  var goldN = $("goldN"), gemN = $("gemN");
-  var shopOpen = false, shopTab = 0;
-  var adBusy = false, adLeft = 0;
+  var lvlEl = $("lvl");
+  var upBtn = $("up");
+  var atkBtn = $("atk");
+
+  var pfill = $("pfill");
+  var ptxt = $("ptxt");
+  var pbar = $("pbar");
+
+  var tfill = $("tfill");
+  var ttxt = $("ttxt");
+
+  var shopBtn = $("shopBtn");
+  var shopModal = $("shopModal");
+  var shopGold = $("shopGold");
+  var shopX = $("shopX");
+
+  var medDesc = $("medDesc");
+  var buyMed = $("buyMed");
+  var closeShop = $("closeShop");
+
+  var statLine = $("statLine");
+  var shopList = $("shopList");
+
+  var deathModal = $("deathModal");
+  var deathText = $("deathText");
+
+  var reviveGoldBtn = $("reviveGold");
+  var reviveAdBtn = $("reviveAd");
+  var reviveBackBtn = $("reviveBack");
+
+  var goldN = $("goldN");
+  var gemN = $("gemN");
+
+  // ---- Состояние игры ----
+  // eq: индекс надетого предмета; -1 означает пустой слот.
+  var state = {
+    gold: 0,
+    gems: 0,
+    level: 1,
+    power: 0,
+    hp: 0,
+    php: PMAX,
+    eq: {
+      w: -1,
+      h: -1,
+      c: -1,
+      l: -1,
+      b: -1
+    }
+  };
+
+  var shopOpen = false;
+  var shopTab = 0;
+
+  var adBusy = false;
+  var adLeft = 0;
+
   var atkT = 0;
+
+  // Алмазы уже начислены, но ещё летят к счётчику.
   var gemPending = 0;
+
+  // ---- Оплата ----
+  function priceText(it) {
+    return it.gem ? it.cost + " 💎" : it.cost + " зол.";
+  }
+
+  function canPay(it) {
+    return it.gem
+      ? state.gems >= it.cost
+      : state.gold >= it.cost;
+  }
+
+  function pay(it) {
+    if (it.gem) {
+      state.gems -= it.cost;
+    } else {
+      state.gold -= it.cost;
+    }
+  }
 
   // ---- Суммарные бонусы снаряжения ----
   function stats() {
-    var S = { dmg: 0, hp: 0, red: 0, crit: 0, cm: 0, dbl: 0, gold: 0, gemc: 0,
-              thorn: 0, heal: 0, dodge: 0, slow: 0 };
+    var S = {
+      dmg: 0,
+      hp: 0,
+      red: 0,
+      crit: 0,
+      cm: 0,
+      dbl: 0,
+      gold: 0,
+      gemc: 0,
+      thorn: 0,
+      heal: 0,
+      dodge: 0,
+      slow: 0
+    };
+
     for (var i = 0; i < SLOTS.length; i++) {
-      var id = SLOTS[i].id, k = state.eq[id];
+      var id = SLOTS[i].id;
+      var k = state.eq[id];
+
       if (k < 0) continue;
+
       var s = ITEMS[id][k].s;
-      for (var key in s) S[key] += s[key];
+
+      for (var key in s) {
+        if (Object.prototype.hasOwnProperty.call(s, key)) {
+          S[key] += s[key];
+        }
+      }
     }
+
     S.red = Math.min(75, S.red);
     S.dodge = Math.min(35, S.dodge);
+
     return S;
   }
+
   function descItem(s) {
     var o = [];
+
     if (s.dmg) o.push("+" + s.dmg + " к удару");
     if (s.hp) o.push("+" + s.hp + " HP");
     if (s.red) o.push("−" + s.red + "% урона");
@@ -361,200 +837,429 @@
     if (s.thorn) o.push("шипы " + s.thorn + "%");
     if (s.heal) o.push("+" + s.heal + " HP за убийство");
     if (s.dodge) o.push("уклонение " + s.dodge + "%");
-    if (s.slow) o.push("удар монстра позже на " + s.slow + "%");
+
+    if (s.slow) {
+      o.push("удар монстра позже на " + s.slow + "%");
+    }
+
     return o.join(" · ");
   }
 
+  // ---- Формулы характеристик ----
   function monIdx(l) {
     if (l === undefined) l = state.level;
     return Math.floor(l / 10) % MONSTERS.length;
   }
-  function mon(l) { return MONSTERS[monIdx(l)]; }
 
-  function pmax() { return PMAX + stats().hp; }
-  function maxHp(l) { return mon(l).hp; }
-  function reward(l) { return Math.max(1, Math.round(mon(l).reward * (1 + stats().gold / 100))); }
-  function dmg() { return 1 + state.power + stats().dmg; }
-  function critChance() { return Math.min(0.75, BASE_CRIT + stats().crit / 100); }
-  function critMult() { return BASE_CMULT + stats().cm; }
-  function cost() { return Math.ceil(10 * Math.pow(1.12, state.power)); }
+  function mon(l) {
+    return MONSTERS[monIdx(l)];
+  }
+
+  function pmax() {
+    return PMAX + stats().hp;
+  }
+
+  function maxHp(l) {
+    return mon(l).hp;
+  }
+
+  function reward(l) {
+    return Math.max(
+      1,
+      Math.round(mon(l).reward * (1 + stats().gold / 100))
+    );
+  }
+
+  function dmg() {
+    return 1 + state.power + stats().dmg;
+  }
+
+  function critChance() {
+    return Math.min(0.75, BASE_CRIT + stats().crit / 100);
+  }
+
+  function critMult() {
+    return BASE_CMULT + stats().cm;
+  }
+
+  function cost() {
+    return Math.ceil(10 * Math.pow(1.12, state.power));
+  }
+
   function monDmg(l) {
-    return Math.max(1, Math.round(mon(l).dmg * (1 - stats().red / 100)));
+    return Math.max(
+      1,
+      Math.round(mon(l).dmg * (1 - stats().red / 100))
+    );
   }
-  function monInterval() {
-    return Math.round(mon().interval * (1 + stats().slow / 100));
-  }
-  function medCost() { return Math.ceil(5 + state.level * 1.2); }
-  function reviveCost() { return Math.ceil(25 + state.level * 5); }
-  function paused() { return shopOpen || state.php <= 0; }
 
-  function num(v, d, min) {
+  function monInterval() {
+    return Math.round(
+      mon().interval * (1 + stats().slow / 100)
+    );
+  }
+
+  function medCost() {
+    return Math.ceil(5 + state.level * 1.2);
+  }
+
+  function reviveCost() {
+    return Math.ceil(25 + state.level * 5);
+  }
+
+  function paused() {
+    return shopOpen || state.php <= 0;
+  }
+
+  // ---- Загрузка и сохранение ----
+  function num(v, fallback, min) {
     v = Number(v);
-    return (isFinite(v) && v >= min) ? Math.floor(v) : d;
+
+    return isFinite(v) && v >= min
+      ? Math.floor(v)
+      : fallback;
   }
 
   function load() {
     try {
       var raw = localStorage.getItem(SAVE_KEY);
+
       if (raw) {
         var s = JSON.parse(raw);
-        state.gold = num(s.gold, 0, 0);
-        state.level = num(s.level, 1, 1);
-        state.power = num(s.power, 0, 0);
-        state.hp = num(s.hp, 0, 1);
-        state.gems = num(s.gems, 0, 0);
-        if (s.eq && typeof s.eq === "object") {
-          for (var i = 0; i < SLOTS.length; i++) {
-            var id = SLOTS[i].id, v = Number(s.eq[id]);
-            if (isFinite(v)) state.eq[id] = Math.max(-1, Math.min(ITEMS[id].length - 1, Math.floor(v)));
+
+        if (s && typeof s === "object") {
+          state.gold = num(s.gold, 0, 0);
+          state.gems = num(s.gems, 0, 0);
+          state.level = num(s.level, 1, 1);
+          state.power = num(s.power, 0, 0);
+          state.hp = num(s.hp, 0, 1);
+
+          if (s.eq && typeof s.eq === "object") {
+            for (var i = 0; i < SLOTS.length; i++) {
+              var id = SLOTS[i].id;
+
+              if (
+                !Object.prototype.hasOwnProperty.call(s.eq, id) ||
+                s.eq[id] === null
+              ) {
+                continue;
+              }
+
+              var v = Number(s.eq[id]);
+
+              if (isFinite(v)) {
+                state.eq[id] = Math.max(
+                  -1,
+                  Math.min(
+                    ITEMS[id].length - 1,
+                    Math.floor(v)
+                  )
+                );
+              }
+            }
+          } else {
+            // Перенос старого формата сохранения.
+            state.eq.w = Math.min(
+              num(s.weapon, 0, 0) - 1,
+              4
+            );
+
+            state.eq.c = Math.min(
+              num(s.armor, 0, 0) - 1,
+              4
+            );
           }
-        } else {
-          // перенос старого сохранения: оружие -> оружие, броня -> нагрудник
-          state.eq.w = Math.min(num(s.weapon, 0, 0) - 1, 4);
-          state.eq.c = Math.min(num(s.armor, 0, 0) - 1, 4);
+
+          state.php = num(s.php, pmax(), 0);
         }
-        state.php = num(s.php, pmax(), 0);
       }
-    } catch (e) {}
-    var m = maxHp(state.level);
-    if (state.hp < 1 || state.hp > m) state.hp = m;
-    if (state.php > pmax()) state.php = pmax();
+    } catch (e) {
+      // При недоступном хранилище игра работает без сохранений.
+    }
+
+    var monsterMaxHp = maxHp(state.level);
+
+    if (state.hp < 1 || state.hp > monsterMaxHp) {
+      state.hp = monsterMaxHp;
+    }
+
+    state.php = Math.min(state.php, pmax());
   }
 
   function save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // Не прерываем игру при ошибке записи.
+    }
   }
 
   // ---- Магазин снаряжения ----
   function addRow(id, idx) {
-    var it = ITEMS[id][idx], cur = state.eq[id];
+    var it = ITEMS[id][idx];
+    var cur = state.eq[id];
     var own = idx <= cur;
+
     var row = document.createElement("div");
-    row.className = "gi" + (own ? " own" : (canPay(it) ? "" : " off")) + (idx === 4 ? " leg" : "");
+
+    row.className =
+      "gi" +
+      (own ? " own" : (canPay(it) ? "" : " off")) +
+      (idx === 4 ? " leg" : "");
+
     row.style.borderColor = RARITY[idx].col;
+
     var ic = makeIcon(id, idx);
+
     var info = document.createElement("div");
     info.className = "gt";
+
     var nm = document.createElement("b");
     nm.textContent = it.n;
     nm.style.color = RARITY[idx].col;
+
     var ds = document.createElement("span");
-    ds.textContent = RARITY[idx].name + " · " + descItem(it.s);
+    ds.textContent =
+      RARITY[idx].name + " · " + descItem(it.s);
+
     var pr = document.createElement("em");
-    pr.textContent = own ? (idx === cur ? "Надето ✓" : "Есть лучше") : priceText(it);
-    info.appendChild(nm); info.appendChild(ds); info.appendChild(pr);
-    row.appendChild(ic); row.appendChild(info);
-    row.addEventListener("click", function () { buyItem(id, idx); });
+    pr.textContent = own
+      ? (idx === cur ? "Надето ✓" : "Есть лучше")
+      : priceText(it);
+
+    info.appendChild(nm);
+    info.appendChild(ds);
+    info.appendChild(pr);
+
+    row.appendChild(ic);
+    row.appendChild(info);
+
+    row.addEventListener("click", function () {
+      buyItem(id, idx);
+    });
+
     shopList.appendChild(row);
   }
 
   function renderShop() {
     shopList.innerHTML = "";
-    for (var t = 0; t < 3; t++) $("tab" + t).className = (t === shopTab) ? "on" : "";
+
+    for (var t = 0; t < 3; t++) {
+      $("tab" + t).className = t === shopTab ? "on" : "";
+    }
+
     var S = stats();
-    statLine.textContent = "Удар " + dmg() + " · Защита −" + S.red + "% · HP " + pmax() +
-      " · Крит " + Math.round(critChance() * 100) + "% ×" + critMult() + " · Уклон " + S.dodge + "%";
-    var from = shopTab === 2 ? 4 : 0, to = shopTab === 2 ? 4 : 3;
+
+    statLine.textContent =
+      "Удар " + dmg() +
+      " · Защита −" + S.red + "%" +
+      " · HP " + pmax() +
+      " · Крит " + Math.round(critChance() * 100) +
+      "% ×" + critMult() +
+      " · Уклон " + S.dodge + "%";
+
+    var from = shopTab === 2 ? 4 : 0;
+    var to = shopTab === 2 ? 4 : 3;
+
     for (var i = 0; i < SLOTS.length; i++) {
       if (shopTab === 0 && i !== 0) continue;
       if (shopTab === 1 && i === 0) continue;
-      var id = SLOTS[i].id, cur = state.eq[id];
-      var h = document.createElement("div");
-      h.className = "sh";
-      h.textContent = SLOTS[i].name + ": " + (cur >= 0 ? ITEMS[id][cur].n : (id === "w" ? "голые руки" : "нет"));
-      shopList.appendChild(h);
-      for (var k = from; k <= to; k++) addRow(id, k);
+
+      var id = SLOTS[i].id;
+      var cur = state.eq[id];
+
+      var heading = document.createElement("div");
+      heading.className = "sh";
+
+      heading.textContent =
+        SLOTS[i].name + ": " +
+        (
+          cur >= 0
+            ? ITEMS[id][cur].n
+            : (id === "w" ? "голые руки" : "нет")
+        );
+
+      shopList.appendChild(heading);
+
+      for (var k = from; k <= to; k++) {
+        addRow(id, k);
+      }
     }
   }
+
   for (var ti = 0; ti < 3; ti++) {
     (function (n) {
-      $("tab" + n).addEventListener("click", function () { shopTab = n; refreshUI(); });
+      $("tab" + n).addEventListener("click", function () {
+        shopTab = n;
+        refreshUI();
+      });
     })(ti);
   }
 
+  // ---- Обновление интерфейса ----
   function refreshUI() {
+    var visibleGems = Math.max(0, state.gems - gemPending);
+
     goldN.textContent = state.gold;
-    gemN.textContent = state.gems - gemPending;
-    lvlEl.textContent = "Этаж " + state.level + " · " + mon().name;
-    upBtn.textContent = "Улучшить удар: " + dmg() + " → " + (dmg() + 1) + " (" + cost() + " зол.)";
+    gemN.textContent = visibleGems;
+
+    lvlEl.textContent =
+      "Этаж " + state.level + " · " + mon().name;
+
+    upBtn.textContent =
+      "Улучшить удар: " + dmg() +
+      " → " + (dmg() + 1) +
+      " (" + cost() + " зол.)";
+
     upBtn.className = state.gold >= cost() ? "" : "off";
 
     var pm = pmax();
-    pfill.style.width = (Math.max(0, state.php) / pm * 100) + "%";
+
+    pfill.style.width =
+      (Math.max(0, state.php) / pm * 100) + "%";
+
     ptxt.textContent = state.php + " / " + pm;
 
-    shopGold.innerHTML = '<span class="ico coin"></span>' + state.gold + '<span class="ico gem"></span>' + (state.gems - gemPending);
-    medDesc.textContent = "Восстанавливает " + HEAL + " HP";
+    shopGold.innerHTML =
+      '<span class="ico coin"></span>' + state.gold +
+      '<span class="ico gem"></span>' + visibleGems;
+
+    medDesc.textContent =
+      "Восстанавливает " + HEAL + " HP";
+
     var mc = medCost();
+
     if (state.php >= pm) {
       buyMed.textContent = "Здоровье полное";
       buyMed.className = "btn off";
     } else {
       buyMed.textContent = "Купить за " + mc + " зол.";
-      buyMed.className = state.gold >= mc ? "btn" : "btn off";
+      buyMed.className =
+        state.gold >= mc ? "btn" : "btn off";
     }
-    if (shopOpen) renderShop();
 
-    deathText.textContent = "Этаж " + state.level + ": " + mon().name + " оказался сильнее.";
+    if (shopOpen) {
+      renderShop();
+    }
+
+    deathText.textContent =
+      "Этаж " + state.level + ": " +
+      mon().name + " оказался сильнее.";
+
     var rc = reviveCost();
-    var target = Math.max(1, state.level - DEATH_ROLLBACK);
-    reviveGoldBtn.textContent = "Возродиться за " + rc + " зол. (этаж " + state.level + ")";
-    reviveBackBtn.textContent = "Бесплатно: вернуться на этаж " + target;
+    var target = Math.max(
+      1,
+      state.level - DEATH_ROLLBACK
+    );
+
+    reviveGoldBtn.textContent =
+      "Возродиться за " + rc +
+      " зол. (этаж " + state.level + ")";
+
+    reviveBackBtn.textContent =
+      "Бесплатно: вернуться на этаж " + target;
+
     if (adBusy) {
-      reviveAdBtn.textContent = "Реклама... " + adLeft + " с (заглушка)";
+      reviveAdBtn.textContent =
+        "Реклама... " + adLeft + " с (заглушка)";
+
       reviveGoldBtn.className = "btn off";
       reviveAdBtn.className = "btn off";
       reviveBackBtn.className = "btn off";
     } else {
-      reviveAdBtn.textContent = "Посмотреть рекламу и возродиться";
+      reviveAdBtn.textContent =
+        "Посмотреть рекламу и возродиться";
+
       reviveAdBtn.className = "btn";
-      reviveGoldBtn.className = state.gold >= rc ? "btn" : "btn off";
+
+      reviveGoldBtn.className =
+        state.gold >= rc ? "btn" : "btn off";
+
       reviveBackBtn.className = "btn";
     }
-  }
-    // ---- Спрайты монстров 16x16 ----
+    }
+    // ---- Построение пиксельных спрайтов ----
   function build(rows, pal) {
     var c = document.createElement("canvas");
-    c.width = 16; c.height = 16;
+    c.width = rows[0].length;
+    c.height = rows.length;
+
     var g = c.getContext("2d");
-    for (var yy = 0; yy < 16; yy++) {
-      for (var xx = 0; xx < 16; xx++) {
+
+    for (var yy = 0; yy < rows.length; yy++) {
+      for (var xx = 0; xx < rows[yy].length; xx++) {
         var ch = rows[yy].charAt(xx);
-        if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(xx, yy, 1, 1); }
+
+        if (pal[ch]) {
+          g.fillStyle = pal[ch];
+          g.fillRect(xx, yy, 1, 1);
+        }
       }
     }
+
     return c;
   }
+
   function whiteOf(src) {
     var c = document.createElement("canvas");
-    c.width = 16; c.height = 16;
+    c.width = src.width;
+    c.height = src.height;
+
     var g = c.getContext("2d");
     g.drawImage(src, 0, 0);
     g.globalCompositeOperation = "source-in";
     g.fillStyle = "#ffffff";
-    g.fillRect(0, 0, 16, 16);
+    g.fillRect(0, 0, c.width, c.height);
+
     return c;
   }
-  // Левая половина строки (8 символов) отражается в правую
-  function mirror(h) { return h + h.split("").reverse().join(""); }
 
-  // rows - строки, sqRows - замены строк для прищура, half - строки заданы половинами
+  function mirror(h) {
+    return h + h.split("").reverse().join("");
+  }
+
   function makeSet(pal, rows, sqRows, half) {
     function full(a) {
       if (!half) return a;
+
       var r = [];
-      for (var i = 0; i < a.length; i++) r.push(mirror(a[i]));
+
+      for (var i = 0; i < a.length; i++) {
+        r.push(mirror(a[i]));
+      }
+
       return r;
     }
+
     var sr = rows.slice();
-    for (var k in sqRows) sr[k] = sqRows[k];
+
+    for (var k in sqRows) {
+      if (Object.prototype.hasOwnProperty.call(sqRows, k)) {
+        sr[k] = sqRows[k];
+      }
+    }
+
     var cn = build(full(rows), pal);
     var cs = build(full(sr), pal);
-    return { n: cn, s: cs, nw: whiteOf(cn), sw: whiteOf(cs) };
+
+    return {
+      n: cn,
+      s: cs,
+      nw: whiteOf(cn),
+      sw: whiteOf(cs)
+    };
   }
 
-  // Слизень
-  var PAL_SLIME = { "1": "#12301f", "2": "#4caf50", "3": "#a5e6a0", "4": "#ffffff", "5": "#14121f", "6": "#2e7d32" };
+  // ---- Монстры 16x16 ----
+  var PAL_SLIME = {
+    "1": "#12301f",
+    "2": "#4caf50",
+    "3": "#a5e6a0",
+    "4": "#ffffff",
+    "5": "#14121f",
+    "6": "#2e7d32"
+  };
+
   var ROWS_SLIME = [
     "................",
     "................",
@@ -574,8 +1279,16 @@
     "................"
   ];
 
-  // Летучая мышь (левая половина)
-  var PAL_BAT = { "1": "#1a1028", "2": "#7a4bb8", "3": "#a47be0", "5": "#14121f", "6": "#4a2a75", "7": "#ffffff", "8": "#ff4a4a" };
+  var PAL_BAT = {
+    "1": "#1a1028",
+    "2": "#7a4bb8",
+    "3": "#a47be0",
+    "5": "#14121f",
+    "6": "#4a2a75",
+    "7": "#ffffff",
+    "8": "#ff4a4a"
+  };
+
   var ROWS_BAT = [
     "........",
     "........",
@@ -595,8 +1308,17 @@
     "........"
   ];
 
-  // Гоблин (левая половина)
-  var PAL_GOB = { "1": "#1a2410", "2": "#6aa84f", "3": "#9ad37a", "5": "#14121f", "6": "#8a5a2b", "7": "#5a3a1b", "8": "#ffe04a", "9": "#f3e9c4" };
+  var PAL_GOB = {
+    "1": "#1a2410",
+    "2": "#6aa84f",
+    "3": "#9ad37a",
+    "5": "#14121f",
+    "6": "#8a5a2b",
+    "7": "#5a3a1b",
+    "8": "#ffe04a",
+    "9": "#f3e9c4"
+  };
+
   var ROWS_GOB = [
     "........",
     "........",
@@ -616,8 +1338,18 @@
     "........"
   ];
 
-  // Орк (левая половина)
-  var PAL_ORC = { "1": "#14200c", "2": "#4e7a3a", "3": "#78a860", "4": "#f4f0e0", "5": "#14121f", "6": "#6b6b7a", "7": "#45454f", "8": "#ff5a3a", "9": "#6a4a2a" };
+  var PAL_ORC = {
+    "1": "#14200c",
+    "2": "#4e7a3a",
+    "3": "#78a860",
+    "4": "#f4f0e0",
+    "5": "#14121f",
+    "6": "#6b6b7a",
+    "7": "#45454f",
+    "8": "#ff5a3a",
+    "9": "#6a4a2a"
+  };
+
   var ROWS_ORC = [
     "........",
     "........",
@@ -637,8 +1369,18 @@
     "........"
   ];
 
-  // Демон (левая половина)
-  var PAL_DEM = { "1": "#2a0a0a", "2": "#c0392b", "3": "#e8604a", "4": "#ffffff", "5": "#14121f", "6": "#7a1f1f", "7": "#e8d9a8", "8": "#ffd23a", "9": "#ff8a2a" };
+  var PAL_DEM = {
+    "1": "#2a0a0a",
+    "2": "#c0392b",
+    "3": "#e8604a",
+    "4": "#ffffff",
+    "5": "#14121f",
+    "6": "#7a1f1f",
+    "7": "#e8d9a8",
+    "8": "#ffd23a",
+    "9": "#ff8a2a"
+  };
+
   var ROWS_DEM = [
     "........",
     "1.......",
@@ -658,78 +1400,192 @@
     "........"
   ];
 
-  // Порядок совпадает с MONSTERS
   var MON_SPR = [
-    makeSet(PAL_SLIME, ROWS_SLIME, { 9: ".12222222222221.", 10: ".12555222555221." }, false),
-    makeSet(PAL_BAT, ROWS_BAT, { 8: "16661252" }, true),
-    makeSet(PAL_GOB, ROWS_GOB, { 6: "12222552" }, true),
-    makeSet(PAL_ORC, ROWS_ORC, { 7: ".1222552" }, true),
-    makeSet(PAL_DEM, ROWS_DEM, { 7: "..122552" }, true)
+    makeSet(PAL_SLIME, ROWS_SLIME, {
+      9: ".12222222222221.",
+      10: ".12555222555221."
+    }, false),
+
+    makeSet(PAL_BAT, ROWS_BAT, {
+      8: "16661252"
+    }, true),
+
+    makeSet(PAL_GOB, ROWS_GOB, {
+      6: "12222552"
+    }, true),
+
+    makeSet(PAL_ORC, ROWS_ORC, {
+      7: ".1222552"
+    }, true),
+
+    makeSet(PAL_DEM, ROWS_DEM, {
+      7: "..122552"
+    }, true)
   ];
 
-  // ---- Герой 16x24 ----
+  // ---- Герой 24x32 ----
+  var HERO_W = 24;
+  var HERO_H = 32;
+
+  // Центр огня в координатах спрайта.
+  var LANTERN_X = 3.5;
+  var LANTERN_Y = 17.5;
+
   var PALH = {
-    "1": "#1a1423", "2": "#3b3050", "3": "#6a5a95", "4": "#f2c9a0",
-    "5": "#14121f", "c": "#ffffff", "6": "#3f6fb5", "7": "#2c4c82",
-    "d": "#c0392b", "e": "#6b4a2b", "8": "#5a5a6e", "9": "#3a2a20",
-    "a": "#8a6a2a", "b": "#ffe9a8"
+    "1": "#1a1423",
+    "2": "#3b3050",
+    "3": "#6a5a95",
+    "4": "#f2c9a0",
+    "5": "#14121f",
+    "6": "#3f6fb5",
+    "7": "#2c4c82",
+    "8": "#5a5a6e",
+    "9": "#3a2a20",
+    "a": "#8a6a2a",
+    "b": "#ffe9a8",
+    "c": "#ffffff",
+    "d": "#c0392b",
+    "e": "#6b4a2b",
+    "f": "#cf966d"
   };
-  var ROWS_HERO = [
-    "....1...1.1.....",
-    "...121.121.121..",
-    "..1222232222221.",
-    "..1222222222221.",
-    "..1224444422221.",
-    "..1444444444441.",
-    "..14c54444c5441.",
-    "..1455444455441.",
-    "...14444114441..",
-    ".....1444441....",
-    "....1dddddddd1..",
-    "..1666667666661.",
-    ".166666777666661",
-    ".166666777666661",
-    ".1eeeeeeeeeeee41",
-    ".166677766661.a.",
-    ".166677766661aba",
-    ".166677766661aba",
-    ".177777777771aaa",
-    "....1888888881..",
-    "....1888118881..",
-    "....1888118881..",
-    "....1999119991..",
-    "...11111111111.."
-  ];
-  var sprH = (function () {
-    var c = document.createElement("canvas");
-    c.width = 16; c.height = 24;
-    var g = c.getContext("2d");
-    for (var yy = 0; yy < 24; yy++) {
-      for (var xx = 0; xx < 16; xx++) {
-        var ch = ROWS_HERO[yy].charAt(xx);
-        if (PALH[ch]) { g.fillStyle = PALH[ch]; g.fillRect(xx, yy, 1, 1); }
+
+  // Сетка собирается программно, чтобы все строки имели
+  // строго одинаковую ширину.
+  var ROWS_HERO = (function () {
+    var grid = [];
+    var x, y;
+
+    for (y = 0; y < HERO_H; y++) {
+      grid[y] = [];
+
+      for (x = 0; x < HERO_W; x++) {
+        grid[y][x] = ".";
       }
     }
-    return c;
+
+    function box(ch, bx, by, bw, bh) {
+      for (var yy = by; yy < by + bh; yy++) {
+        for (var xx = bx; xx < bx + bw; xx++) {
+          if (
+            xx >= 0 && xx < HERO_W &&
+            yy >= 0 && yy < HERO_H
+          ) {
+            grid[yy][xx] = ch;
+          }
+        }
+      }
+    }
+
+    // Волосы и контур головы.
+    box("1", 8, 1, 10, 2);
+    box("1", 6, 3, 14, 7);
+    box("2", 7, 3, 12, 6);
+    box("3", 8, 3, 4, 1);
+    box("2", 8, 0, 2, 3);
+    box("2", 13, 1, 3, 2);
+    box("2", 18, 2, 2, 3);
+
+    // Лицо, уши, глаза.
+    box("1", 7, 7, 13, 6);
+    box("4", 8, 6, 11, 6);
+    box("4", 6, 8, 2, 3);
+    box("f", 19, 8, 2, 3);
+    box("c", 9, 8, 2, 2);
+    box("5", 10, 9, 1, 2);
+    box("c", 16, 8, 2, 2);
+    box("5", 17, 9, 1, 2);
+    box("f", 13, 10, 2, 1);
+    box("1", 11, 12, 6, 1);
+    box("4", 11, 12, 5, 1);
+
+    // Шея и шарф.
+    box("1", 10, 13, 8, 3);
+    box("4", 11, 13, 5, 2);
+    box("d", 8, 14, 11, 2);
+    box("d", 17, 15, 3, 4);
+
+    // Плащ, торс и рукава.
+    box("1", 7, 16, 13, 10);
+    box("7", 8, 16, 11, 9);
+    box("6", 9, 16, 7, 8);
+    box("6", 5, 16, 4, 3);
+    box("1", 4, 18, 4, 3);
+    box("4", 4, 19, 3, 2);
+    box("1", 19, 16, 3, 7);
+    box("6", 19, 17, 2, 4);
+    box("4", 20, 21, 2, 2);
+    box("7", 12, 17, 2, 7);
+
+    // Пояс.
+    box("e", 8, 22, 11, 2);
+    box("a", 12, 22, 2, 2);
+
+    // Ноги и обувь.
+    box("1", 8, 25, 5, 6);
+    box("1", 15, 25, 5, 6);
+    box("8", 9, 25, 3, 4);
+    box("8", 16, 25, 3, 4);
+    box("9", 8, 29, 5, 2);
+    box("9", 15, 29, 6, 2);
+    box("1", 7, 31, 6, 1);
+    box("1", 15, 31, 7, 1);
+
+    // Фонарь слева: ручка и корпус.
+    box("a", 3, 14, 1, 2);
+    box("1", 1, 15, 5, 5);
+    box("a", 2, 15, 3, 5);
+    box("b", 2, 16, 3, 3);
+    box("c", 3, 16, 1, 2);
+    box("a", 1, 19, 5, 1);
+
+    var rows = [];
+
+    for (y = 0; y < HERO_H; y++) {
+      rows.push(grid[y].join(""));
+    }
+
+    return rows;
   })();
 
-  // ---- Снаряжение: цвета по редкости ----
-  var TIER = [
-    ["#8a5a2b", "#b88548"],   // кожа
-    ["#8d94a3", "#c9ced8"],   // железо
-    ["#4f7fc4", "#9cbcf0"],   // сталь
-    ["#4fc7e0", "#c4f4ff"],   // мифрил
-    ["#e6b422", "#fff3b0"]    // свет
-  ];
-  var BLADE = ["#9a7a60", "#c3c8d4", "#e6edf8", "#8fe8ff", "#fff3b0"];
-  var GUARD = ["#5a4030", "#6b4a2b", "#3b6fb5", "#7a4bb8", "#ffb733"];
+  var sprH = build(ROWS_HERO, PALH);
 
-  function R(g, col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }
+  // ---- Цвета снаряжения ----
+  var TIER = [
+    ["#8a5a2b", "#b88548"],
+    ["#8d94a3", "#c9ced8"],
+    ["#4f7fc4", "#9cbcf0"],
+    ["#4fc7e0", "#c4f4ff"],
+    ["#e6b422", "#fff3b0"]
+  ];
+
+  var BLADE = [
+    "#9a7a60",
+    "#c3c8d4",
+    "#e6edf8",
+    "#8fe8ff",
+    "#fff3b0"
+  ];
+
+  var GUARD = [
+    "#5a4030",
+    "#6b4a2b",
+    "#3b6fb5",
+    "#7a4bb8",
+    "#ffb733"
+  ];
+
+  function R(g, col, x, y, w, h) {
+    g.fillStyle = col;
+    g.fillRect(x, y, w, h);
+  }
 
   function makeSword(t) {
     var c = document.createElement("canvas");
-    c.width = 6; c.height = 14;
+    c.width = 6;
+    c.height = 14;
+
     var g = c.getContext("2d");
+
     R(g, "#1a1423", 2, 0, 2, 1);
     R(g, "#1a1423", 1, 1, 4, 9);
     R(g, BLADE[t], 2, 1, 2, 9);
@@ -737,167 +1593,469 @@
     R(g, GUARD[t], 0, 10, 6, 1);
     R(g, "#5a3a1b", 2, 11, 2, 2);
     R(g, GUARD[t], 2, 13, 2, 1);
+
     return c;
   }
-  var SWORDS = [];
-  for (var swi = 0; swi < 5; swi++) SWORDS.push(makeSword(swi));
 
-  // Иконка 14x14 для магазина
+  var SWORDS = [];
+
+  for (var swi = 0; swi < 5; swi++) {
+    SWORDS.push(makeSword(swi));
+  }
+
+  // ---- Иконки магазина 14x14 ----
   function makeIcon(id, t) {
     var c = document.createElement("canvas");
-    c.width = 14; c.height = 14;
+    c.width = 14;
+    c.height = 14;
+
     var g = c.getContext("2d");
-    var m = TIER[t][0], l = TIER[t][1], d = "#14121f";
+    var m = TIER[t][0];
+    var l = TIER[t][1];
+    var d = "#14121f";
+
     if (id === "w") {
       g.drawImage(SWORDS[t], 4, 0);
     } else if (id === "h") {
-      R(g, m, 4, 2, 6, 1); R(g, m, 3, 3, 8, 7);
-      R(g, m, 3, 10, 2, 2); R(g, m, 9, 10, 2, 2);
+      R(g, m, 4, 2, 6, 1);
+      R(g, m, 3, 3, 8, 7);
+      R(g, m, 3, 10, 2, 2);
+      R(g, m, 9, 10, 2, 2);
       R(g, l, 4, 3, 4, 1);
-      R(g, d, 4, 6, 6, 2); R(g, m, 6, 6, 2, 5);
+      R(g, d, 4, 6, 6, 2);
+      R(g, m, 6, 6, 2, 5);
     } else if (id === "c") {
-      R(g, m, 3, 3, 8, 9); R(g, m, 1, 2, 3, 3); R(g, m, 10, 2, 3, 3);
-      R(g, d, 6, 2, 2, 2); R(g, l, 6, 4, 2, 7); R(g, l, 3, 3, 3, 1);
+      R(g, m, 3, 3, 8, 9);
+      R(g, m, 1, 2, 3, 3);
+      R(g, m, 10, 2, 3, 3);
+      R(g, d, 6, 2, 2, 2);
+      R(g, l, 6, 4, 2, 7);
+      R(g, l, 3, 3, 3, 1);
     } else if (id === "l") {
-      R(g, m, 3, 1, 8, 3); R(g, m, 3, 4, 3, 9); R(g, m, 8, 4, 3, 9);
+      R(g, m, 3, 1, 8, 3);
+      R(g, m, 3, 4, 3, 9);
+      R(g, m, 8, 4, 3, 9);
       R(g, l, 3, 1, 8, 1);
     } else {
-      R(g, m, 2, 2, 4, 7); R(g, m, 1, 9, 6, 3); R(g, l, 2, 2, 4, 1);
-      R(g, m, 8, 2, 4, 7); R(g, m, 7, 9, 6, 3); R(g, l, 8, 2, 4, 1);
+      R(g, m, 2, 2, 4, 7);
+      R(g, m, 1, 9, 6, 3);
+      R(g, l, 2, 2, 4, 1);
+      R(g, m, 8, 2, 4, 7);
+      R(g, m, 7, 9, 6, 3);
+      R(g, l, 8, 2, 4, 1);
     }
-    if (t === 4) R(g, "#ffffff", 11, 1, 1, 1);
+
+    if (t === 4) {
+      R(g, "#ffffff", 11, 1, 1, 1);
+    }
+
     return c;
   }
 
-  // Снаряжение на герое (координаты в клетках спрайта 16x24)
-  function drawGear(hX, hY, hs) {
+  // ---- Снаряжение на герое 24x32 ----
+  // swing: от 0 (покой) до 1 (начало взмаха).
+  function drawGear(hX, hY, hs, swing) {
     var e = state.eq;
-    function r(col, x, y, w, h) {
-      ctx.fillStyle = col;
-      ctx.fillRect(hX + x * hs, hY + y * hs, w * hs, h * hs);
-    }
     var m, l;
+
+    swing = Math.max(0, Math.min(1, swing || 0));
+
+    function r(col, x, y, w, h) {
+      R(
+        ctx, col,
+        hX + x * hs,
+        hY + y * hs,
+        w * hs,
+        h * hs
+      );
+    }
+
     if (e.l >= 0) {
-      m = TIER[e.l][0]; l = TIER[e.l][1];
-      r(m, 5, 19, 3, 2); r(m, 10, 19, 3, 2); r(l, 5, 19, 8, 1);
+      m = TIER[e.l][0];
+      l = TIER[e.l][1];
+
+      r(m, 9, 25, 3, 4);
+      r(m, 16, 25, 3, 4);
+      r(l, 9, 25, 3, 1);
+      r(l, 16, 25, 3, 1);
     }
+
     if (e.b >= 0) {
-      m = TIER[e.b][0]; l = TIER[e.b][1];
-      r(m, 5, 21, 3, 2); r(m, 10, 21, 3, 2); r(l, 5, 21, 3, 1); r(l, 10, 21, 3, 1);
+      m = TIER[e.b][0];
+      l = TIER[e.b][1];
+
+      r(m, 8, 29, 5, 2);
+      r(m, 15, 29, 6, 2);
+      r(l, 8, 29, 4, 1);
+      r(l, 16, 29, 4, 1);
     }
+
     if (e.c >= 0) {
-      m = TIER[e.c][0]; l = TIER[e.c][1];
-      r(m, 4, 11, 8, 7); r(m, 1, 11, 3, 2); r(m, 12, 11, 3, 2);
-      r(l, 4, 11, 8, 1); r(l, 7, 12, 2, 5); r("#5a3a1b", 4, 14, 8, 1);
+      m = TIER[e.c][0];
+      l = TIER[e.c][1];
+
+      r(m, 8, 16, 11, 6);
+      r(m, 5, 16, 3, 2);
+      r(m, 19, 16, 2, 3);
+      r(l, 8, 16, 10, 1);
+      r(l, 12, 17, 2, 5);
+      r("#5a3a1b", 8, 22, 11, 2);
+      r("#d9bd79", 12, 22, 2, 2);
     }
+
     if (e.h >= 0) {
-      m = TIER[e.h][0]; l = TIER[e.h][1];
-      r(m, 4, 1, 9, 1); r(m, 2, 2, 13, 2); r(m, 2, 4, 3, 1); r(m, 10, 4, 5, 1);
-      r(m, 7, 4, 1, 3); r(l, 4, 2, 5, 1);
+      m = TIER[e.h][0];
+      l = TIER[e.h][1];
+
+      r(m, 8, 1, 10, 2);
+      r(m, 6, 3, 14, 3);
+      r(m, 6, 6, 2, 4);
+      r(m, 19, 6, 1, 5);
+      r(m, 13, 6, 1, 3);
+      r(l, 8, 3, 9, 1);
     }
+
     if (e.w >= 0) {
-      ctx.drawImage(SWORDS[e.w], 0, 0, 6, 14,
-        hX + 13 * hs, hY + 1 * hs, 6 * hs, 14 * hs);
+      var progress = 1 - swing;
+      var arc = Math.sin(progress * Math.PI);
+      var angle = -0.18 + arc * 1.65;
+
+      ctx.save();
+      ctx.translate(hX + 21 * hs, hY + 22 * hs);
+      ctx.rotate(angle);
+
+      if (e.w === 4) {
+        ctx.shadowColor = "#ffe9a8";
+        ctx.shadowBlur = 4 * hs;
+      }
+
+      ctx.drawImage(
+        SWORDS[e.w],
+        -3 * hs, -12 * hs,
+        6 * hs, 14 * hs
+      );
+
+      ctx.restore();
+
+      // Кисть поверх рукояти.
+      r(PALH["4"], 20, 21, 2, 2);
     }
   }
 
   // ---- Холст и раскладка ----
-  var dpr = 1, W = 300, H = 300;
-  var lay = { cx: 150, hx: 80, groundY: 200, px: 4, size: 64, hs: 3 };
+  var dpr = 1;
+  var W = 300;
+  var H = 300;
+
+  var lay = {
+    cx: 210,
+    hx: 75,
+    groundY: 204,
+    px: 4,
+    size: 64,
+    hs: 3
+  };
 
   function layout() {
-    lay.cx = W * 0.70;
-    lay.hx = W * 0.27;
-    lay.groundY = H * 0.68;
-    lay.px = Math.max(4, Math.floor(Math.min(W * 0.36, H * 0.40) / 16));
+    lay.cx = W * 0.71;
+    lay.hx = W * 0.25;
+    lay.groundY = H * 0.72;
+
+    lay.px = Math.max(
+      1,
+      Math.floor(Math.min(W * 0.30, H * 0.34) / 16)
+    );
+
     lay.size = lay.px * 16;
-    lay.hs = Math.max(3, Math.floor(lay.px * 0.75));
+
+    // Новый герой выше прежнего, поэтому масштаб
+    // ограничен одновременно шириной и высотой сцены.
+    lay.hs = Math.max(
+      1,
+      Math.floor(Math.min(
+        lay.px * 0.72,
+        H * 0.56 / HERO_H,
+        W * 0.27 / HERO_W
+      ))
+    );
   }
 
   var bgCv = null;
+  var bgDust = [];
+  var bgDrops = [];
+  var bgRipples = [];
 
+  // ---- Статичный слой пещеры ----
   function buildBg() {
     var c = document.createElement("canvas");
-    c.width = W; c.height = H;
+    c.width = W;
+    c.height = H;
+
     var g = c.getContext("2d");
     var seed = 7;
-    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+
+    function rnd() {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    }
+
     var u = lay.px;
     var gy = Math.round(lay.groundY);
 
     var gr = g.createLinearGradient(0, 0, 0, H);
     gr.addColorStop(0, "#0b0914");
     gr.addColorStop(1, "#1d1830");
+
     g.fillStyle = gr;
     g.fillRect(0, 0, W, H);
 
     for (var i = 0; i < 70; i++) {
       g.fillStyle = rnd() < 0.5 ? "#161226" : "#221c38";
-      g.fillRect(Math.round(rnd() * W), Math.round(rnd() * gy),
-        Math.round(u * (1.5 + rnd() * 3)), Math.round(u * (1 + rnd() * 2)));
+      g.fillRect(
+        Math.round(rnd() * W),
+        Math.round(rnd() * gy),
+        Math.max(1, Math.round(u * (1.5 + rnd() * 3))),
+        Math.max(1, Math.round(u * (1 + rnd() * 2)))
+      );
     }
 
     var x = 0;
     g.fillStyle = "#100d1c";
+
     while (x < W) {
-      var sw = u * (2 + rnd() * 3), sh = u * (3 + rnd() * 7);
+      var sw = u * (2 + rnd() * 3);
+      var sh = u * (3 + rnd() * 7);
+
       g.beginPath();
-      g.moveTo(x, 0); g.lineTo(x + sw, 0); g.lineTo(x + sw / 2, sh);
+      g.moveTo(x, 0);
+      g.lineTo(x + sw, 0);
+      g.lineTo(x + sw / 2, sh);
       g.closePath();
       g.fill();
+
       x += sw * (0.6 + rnd() * 0.8);
     }
 
     g.fillStyle = "#2a2340";
     g.fillRect(0, gy, W, H - gy);
+
     g.fillStyle = "#3a3158";
-    g.fillRect(0, gy, W, Math.max(2, Math.round(u * 0.5)));
+    g.fillRect(0, gy, W, Math.max(1, Math.round(u * 0.5)));
+
     g.fillStyle = "#211b34";
+
     for (var j = 0; j < 40; j++) {
-      g.fillRect(Math.round(rnd() * W), Math.round(gy + u + rnd() * Math.max(1, H - gy - u * 2)),
-        Math.round(u * (2 + rnd() * 3)), Math.max(1, Math.round(u * 0.6)));
+      g.fillRect(
+        Math.round(rnd() * W),
+        Math.round(
+          gy + u +
+          rnd() * Math.max(1, H - gy - u * 2)
+        ),
+        Math.max(1, Math.round(u * (2 + rnd() * 3))),
+        Math.max(1, Math.round(u * 0.6))
+      );
     }
+
+    // Небольшие лужи.
+    for (var p = 0; p < 5; p++) {
+      var pw = u * (5 + rnd() * 7);
+      var ph = Math.max(2, u * (0.7 + rnd()));
+
+      g.fillStyle = "#191a30";
+      g.fillRect(
+        Math.round(rnd() * Math.max(1, W - pw)),
+        Math.round(gy + (H - gy) * (0.2 + rnd() * 0.6)),
+        Math.round(pw),
+        Math.round(ph)
+      );
+    }
+
     return c;
+  }
+
+  // ---- Подготовка живого фона ----
+  function resetAmbient() {
+    bgDust.length = 0;
+    bgDrops.length = 0;
+    bgRipples.length = 0;
+
+    for (var i = 0; i < 22; i++) {
+      bgDust.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.15 + Math.random() * 0.35,
+        size: Math.random() < 0.7 ? 1 : 2
+      });
+    }
+
+    for (var j = 0; j < 6; j++) {
+      bgDrops.push({
+        x: W * (0.05 + Math.random() * 0.9),
+        y: -Math.random() * H,
+        speed: 0.8 + Math.random() * 0.7,
+        land: lay.groundY +
+          (H - lay.groundY) * (0.15 + Math.random() * 0.55),
+        wait: Math.random() * 160
+      });
+    }
+  }
+
+  function drawAmbient(t, dt) {
+    var u = lay.px;
+    var i;
+
+    ctx.save();
+
+    // Пылинки.
+    for (i = 0; i < bgDust.length; i++) {
+      var dust = bgDust[i];
+
+      dust.y -= dust.speed * u * 0.07 * dt;
+      dust.x += Math.sin(t / 1500 + dust.phase) * u * 0.015 * dt;
+
+      if (dust.y < -u) {
+        dust.y = H + u;
+        dust.x = Math.random() * W;
+      }
+
+      var shimmer = 0.5 + 0.5 *
+        Math.sin(t / 1100 + dust.phase);
+
+      ctx.globalAlpha = 0.08 + shimmer * 0.16;
+      ctx.fillStyle = "#d6c5a0";
+
+      var ds = Math.max(1, Math.round(u * 0.18 * dust.size));
+      ctx.fillRect(Math.round(dust.x), Math.round(dust.y), ds, ds);
+    }
+
+    // Капли.
+    for (i = 0; i < bgDrops.length; i++) {
+      var drop = bgDrops[i];
+
+      if (drop.wait > 0) {
+        drop.wait -= dt;
+        continue;
+      }
+
+      drop.y += u * drop.speed * dt;
+
+      if (drop.y >= drop.land) {
+        bgRipples.push({
+          x: drop.x,
+          y: drop.land,
+          age: 0
+        });
+
+        drop.y = -u * 2;
+        drop.wait = 45 + Math.random() * 150;
+        continue;
+      }
+
+      ctx.globalAlpha = 0.30;
+      ctx.fillStyle = "#8ba5bd";
+      ctx.fillRect(
+        Math.round(drop.x),
+        Math.round(drop.y),
+        Math.max(1, Math.round(u * 0.22)),
+        Math.max(2, Math.round(u * 1.1))
+      );
+    }
+
+    // Круги на воде.
+    for (i = bgRipples.length - 1; i >= 0; i--) {
+      var ripple = bgRipples[i];
+      ripple.age += dt;
+
+      if (ripple.age >= 45) {
+        bgRipples.splice(i, 1);
+        continue;
+      }
+
+      var radius = u * (0.4 + ripple.age * 0.09);
+
+      ctx.globalAlpha = (1 - ripple.age / 45) * 0.25;
+      ctx.strokeStyle = "#91a9c2";
+      ctx.lineWidth = Math.max(1, Math.round(u * 0.15));
+
+      ctx.beginPath();
+      ctx.ellipse(
+        ripple.x, ripple.y,
+        radius, Math.max(0.5, radius * 0.25),
+        0, 0, Math.PI * 2
+      );
+      ctx.stroke();
+    }
+
+    ctx.restore();
   }
 
   function resize() {
     dpr = window.devicePixelRatio || 1;
-    W = cv.width = Math.max(1, Math.floor(cv.clientWidth * dpr));
-    H = cv.height = Math.max(1, Math.floor(cv.clientHeight * dpr));
+
+    W = cv.width = Math.max(
+      1, Math.floor(cv.clientWidth * dpr)
+    );
+
+    H = cv.height = Math.max(
+      1, Math.floor(cv.clientHeight * dpr)
+    );
+
     layout();
+    ctx.imageSmoothingEnabled = false;
     bgCv = buildBg();
+    resetAmbient();
   }
+
   window.addEventListener("resize", resize);
 
-  // ---- Анимации ----
+  // ---- Состояние боевых анимаций ----
   var flash = 0;
-  var sq = 0, sqv = 0;
+  var sq = 0;
+  var sqv = 0;
   var shakeT = 0;
   var squintT = 0;
   var scr = 0;
-  var lunge = 0;  // бросок монстра вперёд при ударе по игроку
-  var redT = 0;   // красная вспышка экрана
-  var hstep = 0;  // шаг героя вперёд при ударе
-  var hurt = 0;   // дрожь героя при ударе монстра
+  var lunge = 0;
+  var redT = 0;
+  var hstep = 0;
+  var hurt = 0;
+
+  // Запускается при ударе, уменьшается в frame().
+  var swing = 0;
+
   var floats = [];
   var parts = [];
   var coins = [];
-  var gemPending = 0;  // алмазы, которые ещё летят к счётчику
   var last = 0;
 
+  // gemPending уже объявлена в части 2.
   var GOLDS = ["#f3d98b", "#ffe9a8", "#ffffff"];
-
+    // ---- Частицы и всплывающие надписи ----
   function spawnParts(n, big, gold) {
     var px = lay.px;
     var greens = mon().cols;
+
     for (var i = 0; i < n; i++) {
-      if (parts.length > 150) parts.shift();
-      var cols = (gold && i % 3 === 0) ? GOLDS : greens;
+      if (parts.length >= 150) {
+        parts.shift();
+      }
+
+      var cols = gold && i % 3 === 0 ? GOLDS : greens;
+
       parts.push({
-        x: lay.cx + (Math.random() - 0.5) * lay.size * 0.6,
-        y: lay.groundY - lay.size * 0.5 + (Math.random() - 0.5) * lay.size * 0.5,
-        vx: (Math.random() - 0.5) * px * (big ? 1.4 : 0.9),
-        vy: -Math.random() * px * (big ? 0.9 : 0.6) - px * 0.1,
+        x: lay.cx +
+          (Math.random() - 0.5) * lay.size * 0.6,
+
+        y: lay.groundY - lay.size * 0.5 +
+          (Math.random() - 0.5) * lay.size * 0.5,
+
+        vx: (Math.random() - 0.5) *
+          px * (big ? 1.4 : 0.9),
+
+        vy: -Math.random() *
+          px * (big ? 0.9 : 0.6) - px * 0.1,
+
         s: px * (0.5 + Math.random() * 0.6),
         life: 1,
         col: cols[Math.floor(Math.random() * cols.length)]
@@ -906,69 +2064,188 @@
   }
 
   function addFloat(text, color, size, life, dx, y) {
+    if (floats.length >= 60) {
+      floats.shift();
+    }
+
     floats.push({
-      x: lay.cx + (dx !== undefined ? dx : (Math.random() - 0.5) * lay.size * 0.6),
-      y: (y !== undefined) ? y : lay.groundY - lay.size * 0.9,
-      a: 1, decay: life, text: text, color: color, size: size
+      x: lay.cx + (
+        dx !== undefined
+          ? dx
+          : (Math.random() - 0.5) * lay.size * 0.6
+      ),
+
+      y: y !== undefined
+        ? y
+        : lay.groundY - lay.size * 0.9,
+
+      a: 1,
+      decay: life,
+      text: text,
+      color: color,
+      size: size
     });
   }
 
-  // Шанс монеты зависит от монстра и от бонуса шанса алмаза
-  function rollCoin() {
-    var ch = mon().chance.slice();
-    var g = Math.min(stats().gemc / 100, ch[0] - 0.02);
-    if (g > 0) { ch[0] -= g; ch[3] += g; }
-    var r = Math.random(), acc = 0;
-    for (var i = 0; i < COIN_TYPES.length; i++) {
-      acc += ch[i];
-      if (r < acc) return COIN_TYPES[i];
-    }
-    return COIN_TYPES[0];
-  }
-    function iconX(id) {
-    var ic = $(id).getBoundingClientRect(), cr = cv.getBoundingClientRect();
-    return (ic.left + ic.width / 2 - cr.left) * dpr;
+  function heroFloatY() {
+    return lay.groundY - lay.hs * (HERO_H - 2);
   }
 
+  // ---- Выбор выпадающей монеты ----
+  function rollCoin() {
+    var ch = mon().chance.slice();
+
+    var bonus = Math.min(
+      stats().gemc / 100,
+      ch[0] - 0.02
+    );
+
+    if (bonus > 0) {
+      ch[0] -= bonus;
+      ch[3] += bonus;
+    }
+
+    var roll = Math.random();
+    var acc = 0;
+
+    for (var i = 0; i < COIN_TYPES.length; i++) {
+      acc += ch[i];
+
+      if (roll < acc) {
+        return COIN_TYPES[i];
+      }
+    }
+
+    return COIN_TYPES[0];
+  }
+
+  // ---- Координаты иконок относительно холста ----
+  function iconX(id) {
+    var icon = $(id).getBoundingClientRect();
+    var canvasRect = cv.getBoundingClientRect();
+
+    var scale = canvasRect.width > 0
+      ? W / canvasRect.width
+      : dpr;
+
+    return (
+      icon.left + icon.width / 2 - canvasRect.left
+    ) * scale;
+  }
+
+  // Иконки HUD находятся выше холста, поэтому ty
+  // может быть отрицательной. В части 5 полёт заканчивается
+  // у верхней границы холста, без рисования поверх HTML.
+  function iconY(id) {
+    var icon = $(id).getBoundingClientRect();
+    var canvasRect = cv.getBoundingClientRect();
+
+    var scale = canvasRect.height > 0
+      ? H / canvasRect.height
+      : dpr;
+
+    return (
+      icon.top + icon.height / 2 - canvasRect.top
+    ) * scale;
+  }
+
+  // ---- Выпадение золота и алмазов ----
   function dropCoins(r) {
     var base = r / COINS_PER_KILL;
-    var gotGold = 0, gotGems = 0;
-    var gx = iconX("goldIco"), gemx = iconX("gemIco");
+
+    var gotGold = 0;
+    var gotGems = 0;
+
+    var gx = iconX("goldIco");
+    var gemx = iconX("gemIco");
+
     for (var i = 0; i < COINS_PER_KILL; i++) {
       var ct = rollCoin();
-      var v = 1;
-      if (ct.id === "gem") gotGems += 1;
-      else { v = Math.max(1, Math.round(base * ct.mult)); gotGold += v; }
-      var c = {
-        type: ct, v: v,
-        x: lay.cx + (Math.random() - 0.5) * lay.size * 0.3,
+      var value = 1;
+
+      if (ct.id === "gem") {
+        gotGems += 1;
+      } else {
+        value = Math.max(1, Math.round(base * ct.mult));
+        gotGold += value;
+      }
+
+      var coin = {
+        type: ct,
+        v: value,
+
+        x: lay.cx +
+          (Math.random() - 0.5) * lay.size * 0.3,
+
         y: lay.groundY - lay.size * 0.5,
+
         vx: (Math.random() - 0.5) * lay.px * 0.7,
         vy: -lay.px * (1.5 + Math.random() * 0.5),
+
         land: lay.groundY + Math.random() * lay.px * 4,
-        age: 0, ph: Math.random() * 6.28,
-        tx: gx, ty: 0
+
+        age: 0,
+        ph: Math.random() * Math.PI * 2,
+
+        tx: gx,
+        ty: 0
       };
+
       if (ct.id === "gem") {
-        c.sx = c.x; c.sy = c.y; c.k = 1; c.rot = 0; c.tx = gemx;
+        coin.sx = coin.x;
+        coin.sy = coin.y;
+        coin.k = 1;
+        coin.rot = 0;
+        coin.tx = gemx;
       }
-      coins.push(c);
+
+      coins.push(coin);
     }
+
+    // Начисляем сразу: перезагрузка страницы не теряет добычу.
+    // gemPending управляет только отображением счётчика.
     state.gold += gotGold;
     state.gems += gotGems;
     gemPending += gotGems;
+
     if (gotGold > 0) {
-      addFloat("+" + gotGold, "#f3d98b", Math.round(lay.px * 4), 0.035, 0, lay.groundY - lay.size * 0.45);
+      addFloat(
+        "+" + gotGold,
+        "#f3d98b",
+        Math.round(lay.px * 4),
+        0.035,
+        0,
+        lay.groundY - lay.size * 0.45
+      );
     }
   }
 
+  // ---- Отрисовка одной монеты или алмаза ----
   function drawCoin(c, px) {
-    var s = Math.round(px * (c.type.id === "gem" ? 3 : 2.4));
-    var rot = (c.rot !== undefined) ? c.rot : c.age * 0.22 + c.ph;
-    var w = Math.max(2, Math.round(s * Math.max(0.25, Math.abs(Math.cos(rot)))));
+    var isGem = c.type.id === "gem";
+
+    var s = Math.max(
+      2,
+      Math.round(px * (isGem ? 3 : 2.4))
+    );
+
+    var rot = c.rot !== undefined
+      ? c.rot
+      : c.age * 0.22 + c.ph;
+
+    var w = Math.max(
+      2,
+      Math.round(
+        s * Math.max(0.25, Math.abs(Math.cos(rot)))
+      )
+    );
+
     var ins = Math.max(1, Math.round(px * 0.4));
-    var x = Math.round(c.x - w / 2), y = Math.round(c.y - s / 2);
-    if (c.type.id === "gem") {
+
+    var x = Math.round(c.x - w / 2);
+    var y = Math.round(c.y - s / 2);
+
+    if (isGem) {
       ctx.fillStyle = c.type.col2;
       ctx.beginPath();
       ctx.moveTo(c.x, y - s * 0.2);
@@ -977,6 +2254,7 @@
       ctx.lineTo(c.x - w * 0.6, c.y);
       ctx.closePath();
       ctx.fill();
+
       ctx.fillStyle = c.type.col;
       ctx.beginPath();
       ctx.moveTo(c.x, y + s * 0.1);
@@ -988,141 +2266,348 @@
     } else {
       ctx.fillStyle = c.type.col2;
       ctx.fillRect(x, y, w, s);
+
       if (w > ins * 2 + 1) {
         ctx.fillStyle = c.type.col;
-        ctx.fillRect(x + ins, y + ins, w - ins * 2, s - ins * 2);
+        ctx.fillRect(
+          x + ins,
+          y + ins,
+          w - ins * 2,
+          s - ins * 2
+        );
+
         ctx.fillStyle = "rgba(255,255,255,0.7)";
-        ctx.fillRect(x + ins, y + ins, Math.max(1, ins), Math.max(1, ins));
+        ctx.fillRect(
+          x + ins,
+          y + ins,
+          Math.max(1, ins),
+          Math.max(1, ins)
+        );
       }
     }
   }
 
+  // ---- Реакция монстра на удар ----
   function react(crit) {
     flash = crit ? 1.8 : 0.8;
     hstep = 1;
+    swing = 1;
+
     sq = crit ? 0.55 : 0.28;
     sqv = 0;
+
     shakeT = crit ? 1 : 0.6;
     squintT = crit ? 1 : 0.5;
-    if (crit) scr = 1;
+
+    if (crit) {
+      scr = 1;
+    }
+
     spawnParts(crit ? 24 : 9, crit, crit);
   }
 
+  // ---- Победа над монстром ----
   function killMonster() {
+    // Награда и частицы относятся к побеждённому монстру.
     dropCoins(reward(state.level));
+    spawnParts(30, true, true);
+
     var S = stats();
+
     if (S.heal > 0 && state.php > 0) {
       var before = state.php;
       state.php = Math.min(pmax(), state.php + S.heal);
+
       if (state.php > before) {
-        addFloat("+" + (state.php - before), "#6fe08a", Math.round(lay.px * 3.5), 0.02,
-                 lay.hx - lay.cx, lay.groundY - lay.hs * 22);
+        addFloat(
+          "+" + (state.php - before),
+          "#6fe08a",
+          Math.round(lay.px * 3.5),
+          0.02,
+          lay.hx - lay.cx,
+          heroFloatY()
+        );
       }
     }
+
     state.level += 1;
     state.hp = maxHp(state.level);
     atkT = 0;
-    spawnParts(30, true, true);
+
     save();
   }
 
-  // ---- Бой: игрок бьёт монстра ----
+  // ---- Удар игрока ----
   function attack() {
     if (paused()) return;
+
     var S = stats();
     var crit = Math.random() < critChance();
-    var d = dmg() * (crit ? critMult() : 1);
-    state.hp -= d;
+
+    var damage = dmg() * (crit ? critMult() : 1);
+
+    state.hp -= damage;
     react(crit);
-    if (crit) addFloat("КРИТ -" + d, "#ffd54a", Math.round(lay.px * 4.5), 0.014);
-    else addFloat("-" + d, "#ffffff", Math.round(lay.px * 3.5), 0.025);
+
+    if (crit) {
+      addFloat(
+        "КРИТ -" + damage,
+        "#ffd54a",
+        Math.round(lay.px * 4.5),
+        0.014
+      );
+    } else {
+      addFloat(
+        "-" + damage,
+        "#ffffff",
+        Math.round(lay.px * 3.5),
+        0.025
+      );
+    }
 
     if (state.hp > 0 && Math.random() < S.dbl / 100) {
-      var d2 = dmg();
-      state.hp -= d2;
-      addFloat("×2 -" + d2, "#9ad7ff", Math.round(lay.px * 3), 0.025);
+      var secondDamage = dmg();
+
+      state.hp -= secondDamage;
+
+      addFloat(
+        "×2 -" + secondDamage,
+        "#9ad7ff",
+        Math.round(lay.px * 3),
+        0.025
+      );
     }
-    if (state.hp <= 0) killMonster();
+
+    if (state.hp <= 0) {
+      killMonster();
+    } else {
+      save();
+    }
+
     refreshUI();
   }
 
-  // ---- Бой: монстр бьёт игрока ----
+  // ---- Удар монстра ----
   function monsterHit() {
+    if (paused()) return;
+
     var S = stats();
-    var fx = lay.hx - lay.cx, fy = lay.groundY - lay.hs * 22;
+    var fx = lay.hx - lay.cx;
+    var fy = heroFloatY();
+
     lunge = 1;
+
     if (Math.random() < S.dodge / 100) {
-      addFloat("Уклон!", "#9ad7ff", Math.round(lay.px * 4), 0.02, fx, fy);
+      addFloat(
+        "Уклон!",
+        "#9ad7ff",
+        Math.round(lay.px * 4),
+        0.02,
+        fx,
+        fy
+      );
+
       return;
     }
-    var d = monDmg(state.level);
-    state.php = Math.max(0, state.php - d);
+
+    var damage = monDmg(state.level);
+
+    state.php = Math.max(0, state.php - damage);
+
     hurt = 1;
     redT = 1;
     scr = Math.max(scr, 0.6);
-    addFloat("-" + d, "#ff5a5a", Math.round(lay.px * 4), 0.02, fx, fy);
+
+    addFloat(
+      "-" + damage,
+      "#ff5a5a",
+      Math.round(lay.px * 4),
+      0.02,
+      fx,
+      fy
+    );
+
     pbar.classList.add("hit");
-    setTimeout(function () { pbar.classList.remove("hit"); }, 250);
+
+    clearTimeout(pbarHitTimer);
+
+    pbarHitTimer = setTimeout(function () {
+      pbar.classList.remove("hit");
+    }, 250);
+
     if (state.php <= 0) {
+      atkBtn.classList.remove("down");
+
       save();
       refreshUI();
+
       deathModal.classList.remove("hidden");
       return;
     }
+
+    // Как в исходнике: смертельный удар по игроку
+    // не вызывает ответный урон шипами.
     if (S.thorn > 0) {
-      var td = Math.max(1, Math.round(mon().dmg * S.thorn / 100));
-      state.hp -= td;
-      addFloat("Шипы -" + td, "#ff9ad7", Math.round(lay.px * 3), 0.025, 0, lay.groundY - lay.size * 0.7);
-      if (state.hp <= 0) killMonster();
+      var thornDamage = Math.max(
+        1,
+        Math.round(mon().dmg * S.thorn / 100)
+      );
+
+      state.hp -= thornDamage;
+
+      addFloat(
+        "Шипы -" + thornDamage,
+        "#ff9ad7",
+        Math.round(lay.px * 3),
+        0.025,
+        0,
+        lay.groundY - lay.size * 0.7
+      );
+
+      if (state.hp <= 0) {
+        killMonster();
+      }
     }
+
+    save();
     refreshUI();
   }
 
-  // Покупка снаряжения
+  var pbarHitTimer = 0;
+
+  // ---- Покупка снаряжения ----
   function buyItem(id, idx) {
+    if (!shopOpen || state.php <= 0) return;
+
+    // Проверка аргументов до обращения к предмету.
+    if (!Object.prototype.hasOwnProperty.call(ITEMS, id)) {
+      return;
+    }
+
+    if (
+      typeof idx !== "number" ||
+      idx !== Math.floor(idx) ||
+      idx < 0 ||
+      idx >= ITEMS[id].length
+    ) {
+      return;
+    }
+
     var it = ITEMS[id][idx];
-    if (state.php <= 0 || idx <= state.eq[id] || !canPay(it)) return;
+
+    if (idx <= state.eq[id] || !canPay(it)) {
+      return;
+    }
+
     var before = pmax();
+
     pay(it);
     state.eq[id] = idx;
-    state.php = Math.min(pmax(), state.php + Math.max(0, pmax() - before));
+
+    var after = pmax();
+
+    // При увеличении максимума HP добавляем ту же разницу
+    // к текущему здоровью, как в исходнике.
+    state.php = Math.min(
+      after,
+      state.php + Math.max(0, after - before)
+    );
+
     save();
     refreshUI();
+  }
+
+  // ---- Сброс временных боевых эффектов ----
+  function resetCombatEffects() {
+    flash = 0;
+    sq = 0;
+    sqv = 0;
+    shakeT = 0;
+    squintT = 0;
+    scr = 0;
+    lunge = 0;
+    redT = 0;
+    hstep = 0;
+    hurt = 0;
+    swing = 0;
+
+    clearTimeout(pbarHitTimer);
+    pbar.classList.remove("hit");
+
+    clearTimeout(downTimer);
+    atkBtn.classList.remove("down");
   }
 
   // ---- Возрождение ----
   function revive(mode) {
     if (adBusy || state.php > 0) return;
-    if (mode === "gold") {
-      var c = reviveCost();
-      if (state.gold < c) return;
-      state.gold -= c;
-    } else if (mode === "back") {
-      state.level = Math.max(1, state.level - DEATH_ROLLBACK);
+
+    if (
+      mode !== "gold" &&
+      mode !== "back" &&
+      mode !== "ad"
+    ) {
+      return;
     }
+
+    if (mode === "gold") {
+      var price = reviveCost();
+
+      if (state.gold < price) return;
+
+      state.gold -= price;
+    } else if (mode === "back") {
+      state.level = Math.max(
+        1,
+        state.level - DEATH_ROLLBACK
+      );
+    }
+
     state.php = pmax();
     state.hp = maxHp(state.level);
+
     atkT = 0;
+
     floats.length = 0;
     parts.length = 0;
     coins.length = 0;
+
+    // Все алмазы уже начислены при выпадении.
     gemPending = 0;
+
+    resetCombatEffects();
+
+    shopOpen = false;
+    shopModal.classList.add("hidden");
     deathModal.classList.add("hidden");
+
     save();
     refreshUI();
   }
 
-  // Заглушка рекламы: позже здесь будет вызов настоящей рекламы
+  // ---- Реклама: демонстрационная заглушка ----
+  var adTimer = 0;
+
   function watchAd() {
     if (adBusy || state.php > 0) return;
+
     adBusy = true;
     adLeft = AD_SECONDS;
+
     refreshUI();
-    var iv = setInterval(function () {
+
+    clearInterval(adTimer);
+
+    adTimer = setInterval(function () {
       adLeft -= 1;
+
       if (adLeft <= 0) {
-        clearInterval(iv);
+        clearInterval(adTimer);
+        adTimer = 0;
+
+        adLeft = 0;
         adBusy = false;
+
         revive("ad");
       } else {
         refreshUI();
@@ -1130,259 +2615,699 @@
     }, 1000);
   }
 
-  // ---- Кнопки ----
-  var downTimer = 0;
-  atkBtn.addEventListener("pointerdown", function (e) {
-    e.preventDefault();
-    atkBtn.className = "down";
-    clearTimeout(downTimer);
-    downTimer = setTimeout(function () { atkBtn.className = ""; }, 90);
-    attack();
-  });
-  atkBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  // ---- Открытие и закрытие магазина ----
+  function openShopModal() {
+    if (state.php <= 0 || adBusy || shopOpen) return;
 
-  upBtn.addEventListener("click", function () {
-    if (state.gold >= cost()) {
-      state.gold -= cost();
-      state.power += 1;
-      save();
-      refreshUI();
+    shopOpen = true;
+
+    clearTimeout(downTimer);
+    atkBtn.classList.remove("down");
+
+    refreshUI();
+    shopModal.classList.remove("hidden");
+
+    if (shopX) {
+      shopX.focus();
+    }
+  }
+
+  function closeShopModal() {
+    if (!shopOpen) return;
+
+    shopOpen = false;
+    shopModal.classList.add("hidden");
+
+    // Таймер удара монстра не сбрасываем:
+    // магазин приостанавливает бой, а не отменяет атаку.
+    refreshUI();
+    shopBtn.focus();
+  }
+
+  // ---- Кнопка удара ----
+  var downTimer = 0;
+
+  function pressAttack() {
+    if (paused()) return;
+
+    atkBtn.classList.add("down");
+
+    clearTimeout(downTimer);
+
+    downTimer = setTimeout(function () {
+      atkBtn.classList.remove("down");
+    }, 90);
+
+    attack();
+  }
+
+  atkBtn.addEventListener("pointerdown", function (e) {
+    if (!e.isPrimary || e.button !== 0) return;
+
+    e.preventDefault();
+    pressAttack();
+  });
+
+  // Клавиатура и активация средствами доступности.
+  // Обычный pointer-click здесь не дублирует pointerdown.
+  atkBtn.addEventListener("click", function (e) {
+    if (e.detail === 0) {
+      pressAttack();
     }
   });
 
-  shopBtn.addEventListener("click", function () {
-    if (state.php <= 0) return;
-    shopOpen = true;
-    refreshUI();
-    shopModal.classList.remove("hidden");
+  atkBtn.addEventListener("pointercancel", function () {
+    clearTimeout(downTimer);
+    atkBtn.classList.remove("down");
   });
-  closeShop.addEventListener("click", function () {
-    shopOpen = false;
-    shopModal.classList.add("hidden");
+
+  atkBtn.addEventListener("contextmenu", function (e) {
+    e.preventDefault();
   });
-  buyMed.addEventListener("click", function () {
-    if (state.php <= 0 || state.php >= pmax()) return;
-    var c = medCost();
-    if (state.gold < c) return;
-    state.gold -= c;
-    state.php = Math.min(pmax(), state.php + HEAL);
+
+  // ---- Улучшение базового урона ----
+  upBtn.addEventListener("click", function () {
+    if (paused()) return;
+
+    var price = cost();
+
+    if (state.gold < price) return;
+
+    state.gold -= price;
+    state.power += 1;
+
     save();
     refreshUI();
   });
 
-  reviveGoldBtn.addEventListener("click", function () { revive("gold"); });
+  // ---- Кнопки магазина ----
+  shopBtn.addEventListener("click", openShopModal);
+  closeShop.addEventListener("click", closeShopModal);
+
+  if (shopX) {
+    shopX.addEventListener("click", closeShopModal);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && shopOpen) {
+      e.preventDefault();
+      closeShopModal();
+    }
+  });
+
+  // ---- Покупка аптечки ----
+  buyMed.addEventListener("click", function () {
+    if (
+      !shopOpen ||
+      state.php <= 0 ||
+      state.php >= pmax()
+    ) {
+      return;
+    }
+
+    var price = medCost();
+
+    if (state.gold < price) return;
+
+    state.gold -= price;
+    state.php = Math.min(pmax(), state.php + HEAL);
+
+    save();
+    refreshUI();
+  });
+
+  // ---- Кнопки возрождения ----
+  reviveGoldBtn.addEventListener("click", function () {
+    revive("gold");
+  });
+
   reviveAdBtn.addEventListener("click", watchAd);
-  reviveBackBtn.addEventListener("click", function () { revive("back"); });
-    // ---- Рисование ----
-  function frame(t) {
-    var dtms = last ? Math.min(50, t - last) : 16;
-    var dt = dtms / 16.667;
-    last = t;
-    layout();
 
-    var m = mon();
-    var ms = MON_SPR[monIdx()];
-    var iv = monInterval();
+  reviveBackBtn.addEventListener("click", function () {
+    revive("back");
+  });
 
-    // таймер удара монстра
-    if (!paused()) {
-      atkT += dtms;
-      if (atkT >= iv) {
-        atkT = 0;
-        monsterHit();
-      }
+  // ---- Сохранение при уходе со страницы ----
+  window.addEventListener("pagehide", function () {
+    save();
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    // После возвращения не учитываем время отсутствия
+    // как один огромный шаг игрового цикла.
+    last = 0;
+
+    if (document.hidden) {
+      clearTimeout(downTimer);
+      atkBtn.classList.remove("down");
+      save();
     }
-    if (paused()) {
-      ttxt.textContent = state.php <= 0 ? "-" : "Пауза";
-    } else {
-      var rem = Math.max(0, (iv - atkT) / 1000);
-      ttxt.textContent = "Бьёт через " + rem.toFixed(1) + " с (-" + monDmg(state.level) + ")";
-    }
-    tfill.style.width = Math.min(100, atkT / iv * 100) + "%";
-    if (!paused() && iv - atkT < 500) tfill.classList.add("warn");
-    else tfill.classList.remove("warn");
+  });
+    // ---- Обновление боевых анимаций ----
+  // dt измеряется в условных кадрах по 1/60 секунды.
+  function updateEffects(dt) {
+    flash = Math.max(0, flash - 0.09 * dt);
+    shakeT = Math.max(0, shakeT - 0.055 * dt);
+    squintT = Math.max(0, squintT - 0.035 * dt);
+    scr = Math.max(0, scr - 0.065 * dt);
+    lunge = Math.max(0, lunge - 0.065 * dt);
+    redT = Math.max(0, redT - 0.045 * dt);
+    hstep = Math.max(0, hstep - 0.07 * dt);
+    hurt = Math.max(0, hurt - 0.065 * dt);
+    swing = Math.max(0, swing - 0.065 * dt);
 
-    var cx = lay.cx, groundY = lay.groundY, px = lay.px;
-    var size = lay.size * m.scale;
+    // Небольшие шаги сохраняют устойчивость пружины
+    // при низкой частоте кадров.
+    var left = dt;
 
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    if (bgCv) ctx.drawImage(bgCv, 0, 0);
-    else { ctx.fillStyle = "#14121f"; ctx.fillRect(0, 0, W, H); }
+    while (left > 0) {
+      var step = Math.min(1, left);
 
-    flash = Math.max(0, flash - 0.07 * dt);
-    shakeT = Math.max(0, shakeT - 0.06 * dt);
-    squintT = Math.max(0, squintT - 0.06 * dt);
-    scr = Math.max(0, scr - 0.05 * dt);
-    lunge = Math.max(0, lunge - 0.07 * dt);
-    redT = Math.max(0, redT - 0.05 * dt);
-    hstep = Math.max(0, hstep - 0.08 * dt);
-    hurt = Math.max(0, hurt - 0.06 * dt);
-    sqv += (-sq * 0.3) * dt;
-    sqv *= Math.pow(0.85, dt);
-    sq += sqv * dt;
-    if (sq > 0.7) sq = 0.7;
-    if (sq < -0.5) sq = -0.5;
+      sqv += -sq * 0.22 * step;
+      sqv *= Math.pow(0.68, step);
+      sq += sqv * step;
 
-    var ox = scr > 0 ? (Math.random() - 0.5) * px * 1.6 * scr : 0;
-    var oy = scr > 0 ? (Math.random() - 0.5) * px * 1.6 * scr : 0;
-    ctx.save();
-    ctx.translate(Math.round(ox), Math.round(oy));
-
-    // ---- Герой и свет фонаря ----
-    var hs = lay.hs, hx = lay.hx;
-    var hw = 16 * hs, hh = 24 * hs;
-    var hbob = Math.sin(t / 500) * hs * 0.4;
-    var hX = Math.round(hx - hw / 2 + hstep * px * 2 + Math.sin(t / 18) * hs * 0.8 * hurt);
-    var hY = Math.round(groundY - hh + hbob);
-
-    var lx = hX + 14.5 * hs, ly = hY + 16.5 * hs;
-    var fl = 1 + Math.sin(t / 130) * 0.06 + Math.sin(t / 53) * 0.04;
-    var lg = ctx.createRadialGradient(lx, ly, hs, lx, ly, hs * 22 * fl);
-    lg.addColorStop(0, "rgba(255,214,120,0.45)");
-    lg.addColorStop(1, "rgba(255,214,120,0)");
-    ctx.fillStyle = lg;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.fillRect(Math.round(hx - hw * 0.4), Math.round(groundY), Math.round(hw * 0.8), Math.round(hs * 1.5));
-    ctx.drawImage(sprH, 0, 0, 16, 24, hX, hY, hw, hh);
-    drawGear(hX, hY, hs);
-
-    // ---- Монстр ----
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.fillRect(Math.round(cx - size * 0.4), Math.round(groundY), Math.round(size * 0.8), Math.round(px * 1.5));
-
-    var bob = Math.sin(t / 400) * px * 0.5;
-    var grow = 1 + 0.2 * lunge;
-    var w = size * (1 + sq * 0.6) * grow;
-    var h = size * (1 - sq * 0.8) * grow;
-    var shakeX = Math.sin(t / 18) * px * 0.8 * shakeT;
-    var x = Math.round(cx - w / 2 + shakeX - lunge * px * 3);
-    var y = Math.round(groundY - h + bob);
-    var useSq = squintT > 0;
-    ctx.drawImage(useSq ? ms.s : ms.n, 0, 0, 16, 16, x, y, Math.round(w), Math.round(h));
-    if (flash > 0) {
-      ctx.globalAlpha = Math.min(1, flash);
-      ctx.drawImage(useSq ? ms.sw : ms.nw, 0, 0, 16, 16, x, y, Math.round(w), Math.round(h));
-      ctx.globalAlpha = 1;
+      left -= step;
     }
 
-    var bw = size * 1.2, bh = px * 2;
-    var bx = Math.round(cx - bw / 2), by = Math.round(groundY - size - px * 7);
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
-    ctx.fillStyle = "#5a1f2b";
-    ctx.fillRect(bx, by, bw, bh);
-    var frac = Math.max(0, Math.min(1, state.hp / maxHp(state.level)));
-    ctx.fillStyle = "#d9534f";
-    ctx.fillRect(bx, by, bw * frac, bh);
-    ctx.fillStyle = "#f3d98b";
-    ctx.font = "bold " + Math.round(px * 3) + "px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(state.hp + " / " + maxHp(state.level), cx, by - px * 1.5);
+    if (Math.abs(sq) < 0.001 && Math.abs(sqv) < 0.001) {
+      sq = 0;
+      sqv = 0;
+    }
 
     for (var i = parts.length - 1; i >= 0; i--) {
       var p = parts[i];
-      p.vy += px * 0.04 * dt;
+
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.life -= 0.02 * dt;
-      if (p.life <= 0) { parts.splice(i, 1); continue; }
-      ctx.globalAlpha = Math.min(1, p.life * 1.5);
-      ctx.fillStyle = p.col;
-      ctx.fillRect(Math.round(p.x), Math.round(p.y), Math.round(p.s), Math.round(p.s));
-    }
-    ctx.globalAlpha = 1;
+      p.vy += lay.px * 0.045 * dt;
+      p.life -= 0.025 * dt;
 
-    for (var ci = coins.length - 1; ci >= 0; ci--) {
-      var cn = coins[ci];
-      cn.age += dt;
-      if (cn.type.id === "gem") {
-        var ga = cn.age;
-        cn.rot += (ga >= 40 && ga < 110 ? 0.4 : 0.2) * dt;
-        if (ga < 40) {
-          var ge = 1 - Math.pow(1 - ga / 40, 3);
-          cn.x = cn.sx + (W * 0.5 - cn.sx) * ge;
-          cn.y = cn.sy + (H * 0.38 - cn.sy) * ge;
-          cn.k = 1 + 1.6 * ge;
-        } else if (ga < 110) {
-          cn.x = W * 0.5;
-          cn.y = H * 0.38 + Math.sin(ga / 6) * px * 0.4;
-          cn.k = 2.6;
-        } else {
-          var gk = 1 - Math.pow(0.9, dt);
-          cn.x += (cn.tx - cn.x) * gk;
-          cn.y += (cn.ty - cn.y) * gk;
-          cn.k = Math.max(1, cn.k - 0.04 * dt);
-          if (cn.y < px * 2 || ga > 220) {
-            coins.splice(ci, 1);
-            gemPending = Math.max(0, gemPending - 1);
-            refreshUI();
-            continue;
+      if (p.life <= 0) {
+        parts.splice(i, 1);
+      }
+    }
+
+    for (var j = floats.length - 1; j >= 0; j--) {
+      var f = floats[j];
+
+      f.y -= lay.px * 0.22 * dt;
+      f.a -= f.decay * dt;
+
+      if (f.a <= 0) {
+        floats.splice(j, 1);
+      }
+    }
+  }
+
+  // ---- Полёт добычи к верхнему краю сцены ----
+  function updateCoins(dt) {
+    var changed = false;
+
+    for (var i = coins.length - 1; i >= 0; i--) {
+      var c = coins[i];
+
+      c.age += dt;
+
+      if (!c.flying) {
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.vy += lay.px * 0.075 * dt;
+
+        if (c.y >= c.land) {
+          c.y = c.land;
+
+          if (Math.abs(c.vy) > lay.px * 0.22) {
+            c.vy = -Math.abs(c.vy) * 0.35;
+            c.vx *= 0.6;
+          } else {
+            c.vy = 0;
+            c.vx *= Math.pow(0.75, dt);
           }
         }
-        var gr = px * 4 * cn.k;
-        var gg = ctx.createRadialGradient(cn.x, cn.y, 0, cn.x, cn.y, gr);
-        gg.addColorStop(0, "rgba(111,232,255,0.5)");
-        gg.addColorStop(1, "rgba(111,232,255,0)");
-        ctx.fillStyle = gg;
-        ctx.fillRect(cn.x - gr, cn.y - gr, gr * 2, gr * 2);
-        drawCoin(cn, px * cn.k);
-        continue;
-      }
-      if (cn.age < 45) {
-        cn.vy += px * 0.12 * dt;
-        cn.x += cn.vx * dt;
-        cn.y += cn.vy * dt;
-        if (cn.y > cn.land && cn.vy > 0) {
-          cn.y = cn.land;
-          cn.vy = -cn.vy * 0.45;
-          cn.vx *= 0.7;
+
+        if (c.age >= 34) {
+          c.flying = true;
+          c.flyAge = 0;
+          c.sx = c.x;
+          c.sy = c.y;
+
+          c.tx = iconX(
+            c.type.id === "gem" ? "gemIco" : "goldIco"
+          );
+
+          // Над холстом находятся HTML-счётчики.
+          // Уводим добычу за его верхнюю границу.
+          c.ty = -lay.px * 4;
         }
       } else {
-        var kk = 1 - Math.pow(0.88, dt);
-        cn.x += (cn.tx - cn.x) * kk;
-        cn.y += (cn.ty - cn.y) * kk;
-        if (cn.y < px * 2 || cn.age > 140) { coins.splice(ci, 1); continue; }
-      }
-      drawCoin(cn, px);
-    }
-    ctx.globalAlpha = 1;
+        c.flyAge += dt;
 
-    ctx.lineJoin = "round";
-    for (var k = floats.length - 1; k >= 0; k--) {
-      var f = floats[k];
-      f.y -= 1.2 * dpr * dt;
-      f.a -= f.decay * dt;
-      if (f.a <= 0) { floats.splice(k, 1); continue; }
-      ctx.globalAlpha = Math.min(1, f.a * 1.5);
-      ctx.font = "bold " + f.size + "px sans-serif";
-      ctx.lineWidth = Math.max(2, f.size * 0.18);
-      ctx.strokeStyle = "#000000";
-      ctx.strokeText(f.text, f.x, f.y);
-      ctx.fillStyle = f.color;
-      ctx.fillText(f.text, f.x, f.y);
+        var progress = Math.min(1, c.flyAge / 32);
+        var eased = progress * progress;
+
+        c.x = c.sx + (c.tx - c.sx) * eased;
+        c.y = c.sy + (c.ty - c.sy) * eased -
+          Math.sin(progress * Math.PI) * lay.px * 7;
+
+        if (c.type.id === "gem") {
+          c.rot += 0.22 * dt;
+        }
+
+        if (progress >= 1) {
+          if (c.type.id === "gem") {
+            gemPending = Math.max(0, gemPending - 1);
+            changed = true;
+          }
+
+          coins.splice(i, 1);
+        }
+      }
     }
-    ctx.globalAlpha = 1;
+
+    if (changed) {
+      // Не перестраиваем весь магазин каждый кадр.
+      var visible = Math.max(0, state.gems - gemPending);
+
+      gemN.textContent = visible;
+
+      if (shopOpen) {
+        shopGold.innerHTML =
+          '<span class="ico coin"></span>' + state.gold +
+          '<span class="ico gem"></span>' + visible;
+      }
+    }
+  }
+
+  // ---- Свет фонаря ----
+  function drawLanternGlow(x, y, hs, t) {
+    var flicker =
+      1 +
+      Math.sin(t * 0.009) * 0.035 +
+      Math.sin(t * 0.023) * 0.02;
+
+    var radius = Math.max(
+      hs * 18,
+      Math.min(W, H) * 0.32
+    ) * flicker;
+
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+
+    var glow = ctx.createRadialGradient(
+      x, y, 0,
+      x, y, radius
+    );
+
+    glow.addColorStop(0, "rgba(255,216,130,0.28)");
+    glow.addColorStop(0.25, "rgba(255,185,85,0.13)");
+    glow.addColorStop(1, "rgba(255,160,65,0)");
+
+    ctx.fillStyle = glow;
+    ctx.fillRect(
+      x - radius,
+      y - radius,
+      radius * 2,
+      radius * 2
+    );
+
+    ctx.restore();
+  }
+
+  function drawShadow(x, y, rx, ry, alpha) {
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0," + alpha + ")";
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ---- Герой и снаряжение ----
+  function drawHero(t) {
+    var hs = lay.hs;
+
+    var breathing = Math.sin(t / 340) * hs * 0.35;
+    var stepX = hstep * lay.px * 2.4;
+
+    var hurtX = hurt > 0
+      ? Math.sin(t * 0.09) * hurt * hs
+      : 0;
+
+    var hX = Math.round(
+      lay.hx - HERO_W * hs / 2 + stepX + hurtX
+    );
+
+    var hY = Math.round(
+      lay.groundY - HERO_H * hs + breathing
+    );
+
+    var lightX = hX + LANTERN_X * hs;
+    var lightY = hY + LANTERN_Y * hs;
+
+    drawLanternGlow(lightX, lightY, hs, t);
+
+    drawShadow(
+      lay.hx + stepX,
+      lay.groundY + hs,
+      HERO_W * hs * 0.42,
+      Math.max(1, hs * 1.5),
+      0.32
+    );
+
+    ctx.save();
+
+    if (state.php <= 0) {
+      ctx.globalAlpha = 0.5;
+    } else if (hurt > 0 && Math.floor(t / 65) % 2 === 0) {
+      ctx.globalAlpha = 0.6;
+    }
+
+    ctx.drawImage(
+      sprH,
+      hX, hY,
+      HERO_W * hs,
+      HERO_H * hs
+    );
+
+    drawGear(hX, hY, hs, swing);
+
+    // Взмах без оружия.
+    if (state.eq.w < 0 && swing > 0) {
+      var punch = Math.sin((1 - swing) * Math.PI);
+
+      R(
+        ctx,
+        PALH["4"],
+        hX + (21 + punch * 4) * hs,
+        hY + 20 * hs,
+        3 * hs,
+        3 * hs
+      );
+    }
 
     ctx.restore();
 
-    if (redT > 0) {
-      ctx.fillStyle = "rgba(217,60,60," + (0.35 * redT) + ")";
+    // Светлая сердцевина огня поверх спрайта.
+    ctx.save();
+    ctx.globalAlpha = 0.7 + Math.sin(t * 0.018) * 0.2;
+
+    R(
+      ctx,
+      "#fff5cf",
+      hX + 3 * hs,
+      hY + 16 * hs,
+      hs,
+      2 * hs
+    );
+
+    ctx.restore();
+  }
+
+  // ---- Монстр и его здоровье ----
+  function drawMonster(t) {
+    var m = mon();
+    var set = MON_SPR[monIdx()];
+
+    var size = lay.size * m.scale;
+
+    var breathing = Math.sin(t / 280) * 0.018;
+    var stretchX = Math.max(0.55, 1 + sq + breathing);
+    var stretchY = Math.max(0.55, 1 - sq * 0.6 - breathing);
+
+    var jump = monIdx() === 1
+      ? lay.px * (2 + Math.sin(t / 150) * 1.5)
+      : Math.max(0, Math.sin(t / 360)) * lay.px * 0.3;
+
+    var shakeX = Math.sin(t * 0.12) *
+      shakeT * lay.px * 1.5;
+
+    var mx = lay.cx -
+      lunge * lay.px * 4 +
+      shakeX;
+
+    var my = lay.groundY - jump;
+
+    var dw = size * stretchX;
+    var dh = size * stretchY;
+
+    drawShadow(
+      lay.cx,
+      lay.groundY + lay.px,
+      size * 0.4,
+      Math.max(1, lay.px * 1.5),
+      0.3
+    );
+
+    var sprite = squintT > 0 ? set.s : set.n;
+    var white = squintT > 0 ? set.sw : set.nw;
+
+    ctx.drawImage(
+      sprite,
+      Math.round(mx - dw / 2),
+      Math.round(my - dh),
+      Math.round(dw),
+      Math.round(dh)
+    );
+
+    if (flash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.85, flash);
+
+      ctx.drawImage(
+        white,
+        Math.round(mx - dw / 2),
+        Math.round(my - dh),
+        Math.round(dw),
+        Math.round(dh)
+      );
+
+      ctx.restore();
+    }
+
+    var bw = Math.max(24, size * 1.05);
+    var bh = Math.max(4, lay.px * 1.4);
+
+    var bx = lay.cx - bw / 2;
+    var by = Math.max(
+      lay.px * 4,
+      lay.groundY - size - lay.px * 6
+    );
+
+    var ratio = Math.max(
+      0,
+      Math.min(1, state.hp / maxHp(state.level))
+    );
+
+    ctx.fillStyle = "#120f1c";
+    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+
+    ctx.fillStyle = "#493040";
+    ctx.fillRect(bx, by, bw, bh);
+
+    ctx.fillStyle = "#d95560";
+    ctx.fillRect(bx, by, bw * ratio, bh);
+
+    ctx.save();
+    ctx.font = "bold " +
+      Math.max(10, Math.round(lay.px * 2.5)) +
+      "px sans-serif";
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillStyle = "#ffffff";
+
+    ctx.fillText(
+      Math.max(0, state.hp) + " / " + maxHp(state.level),
+      lay.cx,
+      by - lay.px
+    );
+
+    ctx.restore();
+  }
+
+  // ---- Частицы, добыча и надписи ----
+  function drawParticles() {
+    ctx.save();
+
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.col;
+
+      ctx.fillRect(
+        Math.round(p.x),
+        Math.round(p.y),
+        Math.max(1, Math.round(p.s)),
+        Math.max(1, Math.round(p.s))
+      );
+    }
+
+    ctx.restore();
+  }
+
+  function drawLoot() {
+    ctx.save();
+
+    for (var i = 0; i < coins.length; i++) {
+      var c = coins[i];
+
+      ctx.globalAlpha = c.flying
+        ? 1 - Math.max(0, (c.flyAge - 25) / 7)
+        : 1;
+
+      drawCoin(c, lay.px);
+    }
+
+    ctx.restore();
+  }
+
+  function drawFloats() {
+    ctx.save();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+
+    for (var i = 0; i < floats.length; i++) {
+      var f = floats[i];
+
+      ctx.globalAlpha = Math.min(1, Math.max(0, f.a));
+      ctx.font = "bold " +
+        Math.max(10, Math.round(f.size)) +
+        "px sans-serif";
+
+      ctx.lineWidth = Math.max(2, lay.px * 0.7);
+      ctx.strokeStyle = "#14101e";
+      ctx.strokeText(f.text, f.x, f.y);
+
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+
+    ctx.restore();
+  }
+
+  // ---- Индикатор следующего удара ----
+  function updateAttackTimerUI() {
+    var interval = monInterval();
+    var progress = Math.max(
+      0,
+      Math.min(1, atkT / interval)
+    );
+
+    tfill.style.width = (progress * 100) + "%";
+    tfill.classList.toggle("warn", progress >= 0.75);
+
+    if (state.php <= 0) {
+      ttxt.textContent = "—";
+    } else if (shopOpen) {
+      ttxt.textContent = "Пауза";
+    } else {
+      var remaining = Math.max(0, interval - atkT);
+
+      ttxt.textContent =
+        "Удар через " + (remaining / 1000).toFixed(1) + " с";
+    }
+  }
+
+  // ---- Основной игровой цикл ----
+  function frame(t) {
+    var dtms = last === 0
+      ? 0
+      : Math.max(0, Math.min(50, t - last));
+
+    last = t;
+
+    // Скрытая вкладка не продвигает бой.
+    if (document.hidden) {
+      last = 0;
+      requestAnimationFrame(frame);
+      return;
+    }
+
+    var dt = dtms / (1000 / 60);
+
+    layout();
+
+    if (!paused()) {
+      atkT += dtms;
+
+      var interval = monInterval();
+
+      if (atkT >= interval) {
+        atkT -= interval;
+        monsterHit();
+      }
+    }
+
+    // Добыча и визуальные эффекты завершаются даже
+    // при открытом магазине. Сам бой стоит на паузе.
+    updateEffects(dt);
+    updateCoins(dt);
+    updateAttackTimerUI();
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.imageSmoothingEnabled = false;
+
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.save();
+
+    if (scr > 0) {
+      ctx.translate(
+        (Math.random() - 0.5) * lay.px * scr * 2,
+        (Math.random() - 0.5) * lay.px * scr
+      );
+    }
+
+    if (bgCv) {
+      ctx.drawImage(bgCv, 0, 0);
+    } else {
+      ctx.fillStyle = "#14121f";
       ctx.fillRect(0, 0, W, H);
     }
+
+    drawAmbient(t, dt);
+    drawHero(t);
+    drawMonster(t);
+    drawParticles();
+    drawLoot();
+
+    ctx.restore();
+
+    // Экранная вспышка не смещается при тряске.
+    if (redT > 0) {
+      ctx.fillStyle = "rgba(190,25,45," +
+        (redT * 0.16) + ")";
+
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    drawFloats();
 
     requestAnimationFrame(frame);
   }
 
-  document.addEventListener("visibilitychange", function () { if (document.hidden) save(); });
-  setInterval(save, 5000);
-
+  // ---- Запуск игры ----
   load();
   resize();
+
+  shopOpen = false;
+  shopModal.classList.add("hidden");
+
+  if (state.php <= 0) {
+    deathModal.classList.remove("hidden");
+  } else {
+    deathModal.classList.add("hidden");
+  }
+
   refreshUI();
-  if (state.php <= 0) deathModal.classList.remove("hidden");
+  updateAttackTimerUI();
+
   requestAnimationFrame(frame);
 })();
 </script>
