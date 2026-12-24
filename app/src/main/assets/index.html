@@ -186,7 +186,7 @@
       <button class="btn" id="reviveBack"></button>
     </div>
   </div>
-<script>
+  <script>
 (function () {
   var SAVE_KEY = "lantern_save_v1";
   var CRIT_CHANCE = 0.10;
@@ -250,7 +250,7 @@
 
   function refreshUI() {
     goldEl.textContent = "Золото: " + state.gold;
-    lvlEl.textContent = "Враг " + state.level;
+    lvlEl.textContent = "Этаж 1 · Враг " + state.level;
     upBtn.textContent = "Улучшить удар: " + dmg() + " → " + (dmg() + 1) + " (" + cost() + " зол.)";
     upBtn.className = state.gold >= cost() ? "" : "off";
 
@@ -351,22 +351,118 @@
   var sprS = build(ROWS_SQUINT);
   var sprNW = whiteOf(sprN);
   var sprSW = whiteOf(sprS);
+
+  // ---- Герой 16x24 ----
+  var PALH = {
+    "1": "#1a1423", "2": "#3b3050", "3": "#6a5a95", "4": "#f2c9a0",
+    "5": "#14121f", "c": "#ffffff", "6": "#3f6fb5", "7": "#2c4c82",
+    "d": "#c0392b", "e": "#6b4a2b", "8": "#5a5a6e", "9": "#3a2a20",
+    "a": "#8a6a2a", "b": "#ffe9a8"
+  };
+  var ROWS_HERO = [
+    "....1...1.1.....",
+    "...121.121.121..",
+    "..1222232222221.",
+    "..1222222222221.",
+    "..1224444422221.",
+    "..1444444444441.",
+    "..14c54444c5441.",
+    "..1455444455441.",
+    "...14444114441..",
+    ".....1444441....",
+    "....1dddddddd1..",
+    "..1666667666661.",
+    ".166666777666661",
+    ".166666777666661",
+    ".1eeeeeeeeeeee41",
+    ".166677766661.a.",
+    ".166677766661aba",
+    ".166677766661aba",
+    ".177777777771aaa",
+    "....1888888881..",
+    "....1888118881..",
+    "....1888118881..",
+    "....1999119991..",
+    "...11111111111.."
+  ];
+  var sprH = (function () {
+    var c = document.createElement("canvas");
+    c.width = 16; c.height = 24;
+    var g = c.getContext("2d");
+    for (var yy = 0; yy < 24; yy++) {
+      for (var xx = 0; xx < 16; xx++) {
+        var ch = ROWS_HERO[yy].charAt(xx);
+        if (PALH[ch]) { g.fillStyle = PALH[ch]; g.fillRect(xx, yy, 1, 1); }
+      }
+    }
+    return c;
+  })();
   
   // ---- Холст и раскладка ----
   var dpr = 1, W = 300, H = 300;
-  var lay = { cx: 150, groundY: 200, px: 4, size: 64 };
+  var lay = { cx: 150, hx: 80, groundY: 200, px: 4, size: 64, hs: 3 };
 
   function layout() {
-    lay.cx = W / 2;
+    lay.cx = W * 0.70;
+    lay.hx = W * 0.27;
     lay.groundY = H * 0.68;
-    lay.px = Math.max(4, Math.floor(Math.min(W * 0.7, H * 0.40) / 16));
+    lay.px = Math.max(4, Math.floor(Math.min(W * 0.36, H * 0.40) / 16));
     lay.size = lay.px * 16;
+    lay.hs = Math.max(3, Math.floor(lay.px * 0.75));
   }
+
+  var bgCv = null;
+
+  function buildBg() {
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var g = c.getContext("2d");
+    var seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var u = lay.px;
+    var gy = Math.round(lay.groundY);
+
+    var gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, "#0b0914");
+    gr.addColorStop(1, "#1d1830");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, W, H);
+
+    for (var i = 0; i < 70; i++) {
+      g.fillStyle = rnd() < 0.5 ? "#161226" : "#221c38";
+      g.fillRect(Math.round(rnd() * W), Math.round(rnd() * gy),
+                 Math.round(u * (1.5 + rnd() * 3)), Math.round(u * (1 + rnd() * 2)));
+    }
+
+    var x = 0;
+    g.fillStyle = "#100d1c";
+    while (x < W) {
+      var sw = u * (2 + rnd() * 3), sh = u * (3 + rnd() * 7);
+      g.beginPath();
+      g.moveTo(x, 0); g.lineTo(x + sw, 0); g.lineTo(x + sw / 2, sh);
+      g.closePath();
+      g.fill();
+      x += sw * (0.6 + rnd() * 0.8);
+    }
+
+    g.fillStyle = "#2a2340";
+    g.fillRect(0, gy, W, H - gy);
+    g.fillStyle = "#3a3158";
+    g.fillRect(0, gy, W, Math.max(2, Math.round(u * 0.5)));
+    g.fillStyle = "#211b34";
+    for (var j = 0; j < 40; j++) {
+      g.fillRect(Math.round(rnd() * W), Math.round(gy + u + rnd() * Math.max(1, H - gy - u * 2)),
+                 Math.round(u * (2 + rnd() * 3)), Math.max(1, Math.round(u * 0.6)));
+    }
+    return c;
+  }
+
   function resize() {
     dpr = window.devicePixelRatio || 1;
     W = cv.width = Math.max(1, Math.floor(cv.clientWidth * dpr));
     H = cv.height = Math.max(1, Math.floor(cv.clientHeight * dpr));
     layout();
+    bgCv = buildBg();
   }
   window.addEventListener("resize", resize);
 
@@ -378,6 +474,8 @@
   var scr = 0;
   var lunge = 0;   // бросок слизня вперёд при ударе по игроку
   var redT = 0;    // красная вспышка экрана
+  var hstep = 0;   // шаг героя вперёд при ударе
+  var hurt = 0;    // дрожь героя при ударе монстра
   var floats = [];
   var parts = [];
   var last = 0;
@@ -412,6 +510,7 @@
 
   function react(crit) {
     flash = crit ? 1.8 : 0.8;
+    hstep = 1;
     sq = crit ? 0.55 : 0.28;
     sqv = 0;
     shakeT = crit ? 1 : 0.6;
@@ -448,9 +547,10 @@
     var d = monDmg(state.level);
     state.php = Math.max(0, state.php - d);
     lunge = 1;
+    hurt = 1;
     redT = 1;
     scr = Math.max(scr, 0.6);
-    addFloat("-" + d, "#ff5a5a", Math.round(lay.px * 4), 0.02, 0, lay.groundY + lay.px * 6);
+    addFloat("-" + d, "#ff5a5a", Math.round(lay.px * 4), 0.02, lay.hx - lay.cx, lay.groundY - lay.hs * 22);
     pbar.classList.add("hit");
     setTimeout(function () { pbar.classList.remove("hit"); }, 250);
     if (state.php <= 0) {
@@ -573,8 +673,8 @@
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = "#14121f";
-    ctx.fillRect(0, 0, W, H);
+    if (bgCv) ctx.drawImage(bgCv, 0, 0);
+    else { ctx.fillStyle = "#14121f"; ctx.fillRect(0, 0, W, H); }
 
     flash = Math.max(0, flash - 0.07 * dt);
     shakeT = Math.max(0, shakeT - 0.06 * dt);
@@ -582,6 +682,8 @@
     scr = Math.max(0, scr - 0.05 * dt);
     lunge = Math.max(0, lunge - 0.07 * dt);
     redT = Math.max(0, redT - 0.05 * dt);
+    hstep = Math.max(0, hstep - 0.08 * dt);
+    hurt = Math.max(0, hurt - 0.06 * dt);
     sqv += (-sq * 0.3) * dt;
     sqv *= Math.pow(0.85, dt);
     sq += sqv * dt;
@@ -593,11 +695,24 @@
     ctx.save();
     ctx.translate(Math.round(ox), Math.round(oy));
 
-    var g = ctx.createRadialGradient(cx, groundY - size / 2, size * 0.2, cx, groundY - size / 2, size * 1.6);
-    g.addColorStop(0, "rgba(243,217,139,0.25)");
-    g.addColorStop(1, "rgba(243,217,139,0)");
-    ctx.fillStyle = g;
+    // ---- Герой и свет фонаря ----
+    var hs = lay.hs, hx = lay.hx;
+    var hw = 16 * hs, hh = 24 * hs;
+    var hbob = Math.sin(t / 500) * hs * 0.4;
+    var hX = Math.round(hx - hw / 2 + hstep * px * 2 + Math.sin(t / 18) * hs * 0.8 * hurt);
+    var hY = Math.round(groundY - hh + hbob);
+
+    var lx = hX + 14.5 * hs, ly = hY + 16.5 * hs;
+    var fl = 1 + Math.sin(t / 130) * 0.06 + Math.sin(t / 53) * 0.04;
+    var lg = ctx.createRadialGradient(lx, ly, hs, lx, ly, hs * 22 * fl);
+    lg.addColorStop(0, "rgba(255,214,120,0.45)");
+    lg.addColorStop(1, "rgba(255,214,120,0)");
+    ctx.fillStyle = lg;
     ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(Math.round(hx - hw * 0.4), Math.round(groundY), Math.round(hw * 0.8), Math.round(hs * 1.5));
+    ctx.drawImage(sprH, 0, 0, 16, 24, hX, hY, hw, hh);
 
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(Math.round(cx - size * 0.4), Math.round(groundY), Math.round(size * 0.8), Math.round(px * 1.5));
@@ -607,7 +722,7 @@
     var w = size * (1 + sq * 0.6) * grow;
     var h = size * (1 - sq * 0.8) * grow;
     var shakeX = Math.sin(t / 18) * px * 0.8 * shakeT;
-    var x = Math.round(cx - w / 2 + shakeX);
+    var x = Math.round(cx - w / 2 + shakeX - lunge * px * 3);
     var y = Math.round(groundY - h + bob);
     var useSq = squintT > 0;
     ctx.drawImage(useSq ? sprS : sprN, 0, 0, 16, 16, x, y, Math.round(w), Math.round(h));
