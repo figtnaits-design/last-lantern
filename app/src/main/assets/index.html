@@ -22,9 +22,36 @@
   #hud {
     display: flex;
     justify-content: space-between;
-    padding: 14px 18px;
+    padding: 12px 18px 8px;
     font-size: 20px;
     font-weight: bold;
+  }
+  #panel { padding: 0 16px 4px; }
+  .row { display: flex; align-items: center; margin-bottom: 6px; }
+  .lab { width: 70px; font-size: 14px; font-weight: bold; }
+  .bar {
+    position: relative;
+    flex: 1;
+    height: 22px;
+    background: #2a2540;
+    border: 2px solid #6b6280;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .bar.hit { border-color: #ff6b6b; }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; }
+  #pfill { background: #3fa34d; }
+  #tfill { background: #d9a441; width: 0; }
+  #tfill.warn { background: #e0483f; }
+  .bar span {
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    line-height: 22px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffffff;
+    text-shadow: 0 1px 2px #000;
   }
   #c { flex: 1; width: 100%; min-height: 0; display: block; touch-action: none; }
   #shop { padding: 8px 16px 6px; }
@@ -40,10 +67,22 @@
   }
   #up:active { background: #3d3560; }
   #up.off { opacity: 0.45; border-color: #6b6280; }
-  #atkwrap { padding: 6px 16px 30px; }
+  #bottom { display: flex; gap: 10px; padding: 6px 16px 30px; }
+  #shopBtn {
+    flex: 0 0 32%;
+    height: 88px;
+    font-size: 18px;
+    font-weight: bold;
+    border: 3px solid #f3d98b;
+    border-radius: 20px;
+    background: #2a2540;
+    color: #f3d98b;
+    outline: none;
+  }
+  #shopBtn:active { background: #3d3560; }
   #atk {
-    width: 100%;
-    height: 96px;
+    flex: 1;
+    height: 88px;
     font-size: 30px;
     font-weight: bold;
     letter-spacing: 3px;
@@ -55,6 +94,51 @@
     touch-action: manipulation;
   }
   #atk.down { transform: scale(0.96); background: #8a2f42; }
+
+  .modal {
+    position: fixed;
+    left: 0; top: 0; right: 0; bottom: 0;
+    background: rgba(10, 8, 20, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  .modal.hidden { display: none; }
+  .box {
+    width: 86%;
+    max-width: 420px;
+    background: #1d1a30;
+    border: 3px solid #f3d98b;
+    border-radius: 16px;
+    padding: 18px;
+    box-sizing: border-box;
+  }
+  .box h2 { margin: 0 0 8px; font-size: 24px; text-align: center; }
+  .box p { margin: 6px 0; font-size: 15px; text-align: center; }
+  .muted { color: #8d86a6; font-size: 13px; }
+  .item {
+    margin: 12px 0 4px;
+    padding: 12px;
+    background: #2a2540;
+    border-radius: 12px;
+  }
+  .item b { font-size: 18px; }
+  .btn {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 14px 10px;
+    font-size: 17px;
+    font-weight: bold;
+    border: 3px solid #f3d98b;
+    border-radius: 14px;
+    background: #2a2540;
+    color: #f3d98b;
+    outline: none;
+  }
+  .btn:active { background: #3d3560; }
+  .btn.off { opacity: 0.45; border-color: #6b6280; }
 </style>
 </head>
 <body>
@@ -62,28 +146,81 @@
     <div id="gold">Золото: 0</div>
     <div id="lvl">Враг 1</div>
   </div>
+  <div id="panel">
+    <div class="row">
+      <div class="lab">Вы</div>
+      <div class="bar" id="pbar"><div class="fill" id="pfill"></div><span id="ptxt"></span></div>
+    </div>
+    <div class="row">
+      <div class="lab">Монстр</div>
+      <div class="bar"><div class="fill" id="tfill"></div><span id="ttxt"></span></div>
+    </div>
+  </div>
   <canvas id="c"></canvas>
   <div id="shop"><button id="up"></button></div>
-  <div id="atkwrap"><button id="atk">УДАР</button></div>
+  <div id="bottom">
+    <button id="shopBtn">Магазин</button>
+    <button id="atk">УДАР</button>
+  </div>
+
+  <div id="shopModal" class="modal hidden">
+    <div class="box">
+      <h2>Магазин</h2>
+      <p id="shopGold"></p>
+      <div class="item">
+        <b>Аптечка</b>
+        <p id="medDesc" style="text-align:left"></p>
+        <button class="btn" id="buyMed"></button>
+      </div>
+      <p class="muted">Оружие, броня и снаряжение появятся позже.<br>Пока магазин открыт, бой стоит на паузе.</p>
+      <button class="btn" id="closeShop">Закрыть</button>
+    </div>
+  </div>
+
+  <div id="deathModal" class="modal hidden">
+    <div class="box">
+      <h2>Вы погибли</h2>
+      <p id="deathText"></p>
+      <button class="btn" id="reviveGold"></button>
+      <button class="btn" id="reviveAd"></button>
+      <button class="btn" id="reviveBack"></button>
+    </div>
+  </div>
 <script>
 (function () {
   var SAVE_KEY = "lantern_save_v1";
   var CRIT_CHANCE = 0.10;
   var CRIT_MULT = 3;
+  var PMAX = 100;            // здоровье игрока
+  var ATK_INTERVAL = 2000;   // мс между ударами монстра
+  var HEAL = 50;             // лечение аптечки
+  var DEATH_ROLLBACK = 2;    // на сколько врагов назад при бесплатном возрождении
+  var AD_SECONDS = 3;        // длительность "рекламы"-заглушки
 
-  var cv = document.getElementById("c");
+  function $(id) { return document.getElementById(id); }
+  var cv = $("c");
   var ctx = cv.getContext("2d");
-  var goldEl = document.getElementById("gold");
-  var lvlEl = document.getElementById("lvl");
-  var upBtn = document.getElementById("up");
-  var atkBtn = document.getElementById("atk");
+  var goldEl = $("gold"), lvlEl = $("lvl"), upBtn = $("up"), atkBtn = $("atk");
+  var pfill = $("pfill"), ptxt = $("ptxt"), pbar = $("pbar");
+  var tfill = $("tfill"), ttxt = $("ttxt");
+  var shopBtn = $("shopBtn"), shopModal = $("shopModal"), shopGold = $("shopGold");
+  var medDesc = $("medDesc"), buyMed = $("buyMed"), closeShop = $("closeShop");
+  var deathModal = $("deathModal"), deathText = $("deathText");
+  var reviveGoldBtn = $("reviveGold"), reviveAdBtn = $("reviveAd"), reviveBackBtn = $("reviveBack");
 
-  var state = { gold: 0, level: 1, power: 0, hp: 0 };
+  var state = { gold: 0, level: 1, power: 0, hp: 0, php: PMAX };
+  var shopOpen = false;
+  var adBusy = false, adLeft = 0;
+  var atkT = 0;
 
   function maxHp(l) { return Math.round(10 * Math.pow(1.22, l - 1)); }
   function reward(l) { return Math.floor(2 + l * 1.2); }
   function dmg() { return 1 + state.power; }
   function cost() { return Math.ceil(10 * Math.pow(1.17, state.power)); }
+  function monDmg(l) { return Math.max(1, Math.round(2 * Math.pow(1.09, l - 1))); }
+  function medCost() { return Math.ceil(5 + state.level * 1.2); }
+  function reviveCost() { return Math.ceil(25 + state.level * 5); }
+  function paused() { return shopOpen || state.php <= 0; }
 
   function num(v, d, min) {
     v = Number(v);
@@ -99,21 +236,54 @@
         state.level = num(s.level, 1, 1);
         state.power = num(s.power, 0, 0);
         state.hp = num(s.hp, 0, 1);
+        state.php = num(s.php, PMAX, 0);
       }
     } catch (e) {}
     var m = maxHp(state.level);
     if (state.hp < 1 || state.hp > m) state.hp = m;
+    if (state.php > PMAX) state.php = PMAX;
   }
 
   function save() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
   }
 
-  function updateHud() {
+  function refreshUI() {
     goldEl.textContent = "Золото: " + state.gold;
     lvlEl.textContent = "Враг " + state.level;
     upBtn.textContent = "Улучшить удар: " + dmg() + " → " + (dmg() + 1) + " (" + cost() + " зол.)";
-    if (state.gold >= cost()) upBtn.className = ""; else upBtn.className = "off";
+    upBtn.className = state.gold >= cost() ? "" : "off";
+
+    pfill.style.width = (Math.max(0, state.php) / PMAX * 100) + "%";
+    ptxt.textContent = state.php + " / " + PMAX;
+
+    shopGold.textContent = "Золото: " + state.gold;
+    medDesc.textContent = "Восстанавливает " + HEAL + " HP";
+    var mc = medCost();
+    if (state.php >= PMAX) {
+      buyMed.textContent = "Здоровье полное";
+      buyMed.className = "btn off";
+    } else {
+      buyMed.textContent = "Купить за " + mc + " зол.";
+      buyMed.className = state.gold >= mc ? "btn" : "btn off";
+    }
+
+    deathText.textContent = "Враг №" + state.level + " оказался сильнее.";
+    var rc = reviveCost();
+    var target = Math.max(1, state.level - DEATH_ROLLBACK);
+    reviveGoldBtn.textContent = "Возродиться за " + rc + " зол. (враг №" + state.level + ")";
+    reviveBackBtn.textContent = "Бесплатно: вернуться к врагу №" + target;
+    if (adBusy) {
+      reviveAdBtn.textContent = "Реклама... " + adLeft + " с (заглушка)";
+      reviveGoldBtn.className = "btn off";
+      reviveAdBtn.className = "btn off";
+      reviveBackBtn.className = "btn off";
+    } else {
+      reviveAdBtn.textContent = "Посмотреть рекламу и возродиться";
+      reviveAdBtn.className = "btn";
+      reviveGoldBtn.className = state.gold >= rc ? "btn" : "btn off";
+      reviveBackBtn.className = "btn";
+    }
   }
 
   // ---- Спрайты слизня 16x16 ----
@@ -181,7 +351,7 @@
   var sprS = build(ROWS_SQUINT);
   var sprNW = whiteOf(sprN);
   var sprSW = whiteOf(sprS);
-
+  
   // ---- Холст и раскладка ----
   var dpr = 1, W = 300, H = 300;
   var lay = { cx: 150, groundY: 200, px: 4, size: 64 };
@@ -201,11 +371,13 @@
   window.addEventListener("resize", resize);
 
   // ---- Анимации ----
-  var flash = 0;      // белая вспышка
-  var sq = 0, sqv = 0; // пружина сжатия
-  var shakeT = 0;     // тряска слизня
-  var squintT = 0;    // жмурка
-  var scr = 0;        // дрожание экрана
+  var flash = 0;
+  var sq = 0, sqv = 0;
+  var shakeT = 0;
+  var squintT = 0;
+  var scr = 0;
+  var lunge = 0;   // бросок слизня вперёд при ударе по игроку
+  var redT = 0;    // красная вспышка экрана
   var floats = [];
   var parts = [];
   var last = 0;
@@ -230,10 +402,10 @@
     }
   }
 
-  function addFloat(text, color, size, life, dx) {
+  function addFloat(text, color, size, life, dx, y) {
     floats.push({
       x: lay.cx + (dx !== undefined ? dx : (Math.random() - 0.5) * lay.size * 0.6),
-      y: lay.groundY - lay.size * 0.9,
+      y: (y !== undefined) ? y : lay.groundY - lay.size * 0.9,
       a: 1, decay: life, text: text, color: color, size: size
     });
   }
@@ -248,8 +420,9 @@
     spawnParts(crit ? 24 : 9, crit, crit);
   }
 
-  // ---- Бой ----
+  // ---- Бой: игрок бьёт монстра ----
   function attack() {
+    if (paused()) return;
     var crit = Math.random() < CRIT_CHANCE;
     var d = dmg() * (crit ? CRIT_MULT : 1);
     state.hp -= d;
@@ -262,13 +435,72 @@
       state.gold += r;
       state.level += 1;
       state.hp = maxHp(state.level);
+      atkT = 0;
       spawnParts(30, true, true);
       addFloat("+" + r, "#f3d98b", Math.round(lay.px * 4), 0.016, 0);
       save();
     }
-    updateHud();
+    refreshUI();
   }
 
+  // ---- Бой: монстр бьёт игрока ----
+  function monsterHit() {
+    var d = monDmg(state.level);
+    state.php = Math.max(0, state.php - d);
+    lunge = 1;
+    redT = 1;
+    scr = Math.max(scr, 0.6);
+    addFloat("-" + d, "#ff5a5a", Math.round(lay.px * 4), 0.02, 0, lay.groundY + lay.px * 6);
+    pbar.classList.add("hit");
+    setTimeout(function () { pbar.classList.remove("hit"); }, 250);
+    if (state.php <= 0) {
+      save();
+      refreshUI();
+      deathModal.classList.remove("hidden");
+    } else {
+      refreshUI();
+    }
+  }
+
+  // ---- Возрождение ----
+  function revive(mode) {
+    if (adBusy || state.php > 0) return;
+    if (mode === "gold") {
+      var c = reviveCost();
+      if (state.gold < c) return;
+      state.gold -= c;
+    } else if (mode === "back") {
+      state.level = Math.max(1, state.level - DEATH_ROLLBACK);
+    }
+    state.php = PMAX;
+    state.hp = maxHp(state.level);
+    atkT = 0;
+    floats.length = 0;
+    parts.length = 0;
+    deathModal.classList.add("hidden");
+    save();
+    refreshUI();
+  }
+
+  // Заглушка рекламы: позже здесь будет вызов настоящей рекламы
+  function watchAd() {
+    if (adBusy || state.php > 0) return;
+    adBusy = true;
+    adLeft = AD_SECONDS;
+    refreshUI();
+    var iv = setInterval(function () {
+      adLeft -= 1;
+      if (adLeft <= 0) {
+        clearInterval(iv);
+        adBusy = false;
+        revive("ad");
+      } else {
+        refreshUI();
+      }
+    }, 1000);
+  }
+
+  // ---- Кнопки ----
   var downTimer = 0;
   atkBtn.addEventListener("pointerdown", function (e) {
     e.preventDefault();
@@ -284,15 +516,59 @@
       state.gold -= cost();
       state.power += 1;
       save();
-      updateHud();
+      refreshUI();
     }
   });
 
+  shopBtn.addEventListener("click", function () {
+    if (state.php <= 0) return;
+    shopOpen = true;
+    refreshUI();
+    shopModal.classList.remove("hidden");
+  });
+  closeShop.addEventListener("click", function () {
+    shopOpen = false;
+    shopModal.classList.add("hidden");
+  });
+  buyMed.addEventListener("click", function () {
+    if (state.php <= 0 || state.php >= PMAX) return;
+    var c = medCost();
+    if (state.gold < c) return;
+    state.gold -= c;
+    state.php = Math.min(PMAX, state.php + HEAL);
+    save();
+    refreshUI();
+  });
+
+  reviveGoldBtn.addEventListener("click", function () { revive("gold"); });
+  reviveAdBtn.addEventListener("click", watchAd);
+  reviveBackBtn.addEventListener("click", function () { revive("back"); });
+
   // ---- Рисование ----
   function frame(t) {
-    var dt = last ? Math.min(3, (t - last) / 16.667) : 1;
+    var dtms = last ? Math.min(50, t - last) : 16;
+    var dt = dtms / 16.667;
     last = t;
     layout();
+
+    // таймер удара монстра
+    if (!paused()) {
+      atkT += dtms;
+      if (atkT >= ATK_INTERVAL) {
+        atkT = 0;
+        monsterHit();
+      }
+    }
+    if (paused()) {
+      ttxt.textContent = state.php <= 0 ? "-" : "Пауза";
+    } else {
+      var rem = Math.max(0, (ATK_INTERVAL - atkT) / 1000);
+      ttxt.textContent = "Бьёт через " + rem.toFixed(1) + " с (-" + monDmg(state.level) + ")";
+    }
+    tfill.style.width = (atkT / ATK_INTERVAL * 100) + "%";
+    if (!paused() && ATK_INTERVAL - atkT < 500) tfill.classList.add("warn");
+    else tfill.classList.remove("warn");
+
     var cx = lay.cx, groundY = lay.groundY, px = lay.px, size = lay.size;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -300,11 +576,12 @@
     ctx.fillStyle = "#14121f";
     ctx.fillRect(0, 0, W, H);
 
-    // обновление анимаций
     flash = Math.max(0, flash - 0.07 * dt);
     shakeT = Math.max(0, shakeT - 0.06 * dt);
     squintT = Math.max(0, squintT - 0.06 * dt);
     scr = Math.max(0, scr - 0.05 * dt);
+    lunge = Math.max(0, lunge - 0.07 * dt);
+    redT = Math.max(0, redT - 0.05 * dt);
     sqv += (-sq * 0.3) * dt;
     sqv *= Math.pow(0.85, dt);
     sq += sqv * dt;
@@ -316,21 +593,19 @@
     ctx.save();
     ctx.translate(Math.round(ox), Math.round(oy));
 
-    // свечение
     var g = ctx.createRadialGradient(cx, groundY - size / 2, size * 0.2, cx, groundY - size / 2, size * 1.6);
     g.addColorStop(0, "rgba(243,217,139,0.25)");
     g.addColorStop(1, "rgba(243,217,139,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    // тень
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(Math.round(cx - size * 0.4), Math.round(groundY), Math.round(size * 0.8), Math.round(px * 1.5));
 
-    // слизень
     var bob = Math.sin(t / 400) * px * 0.5;
-    var w = size * (1 + sq * 0.6);
-    var h = size * (1 - sq * 0.8);
+    var grow = 1 + 0.2 * lunge;
+    var w = size * (1 + sq * 0.6) * grow;
+    var h = size * (1 - sq * 0.8) * grow;
     var shakeX = Math.sin(t / 18) * px * 0.8 * shakeT;
     var x = Math.round(cx - w / 2 + shakeX);
     var y = Math.round(groundY - h + bob);
@@ -342,7 +617,6 @@
       ctx.globalAlpha = 1;
     }
 
-    // полоска здоровья
     var bw = size * 1.2, bh = px * 2;
     var bx = Math.round(cx - bw / 2), by = Math.round(groundY - size - px * 7);
     ctx.fillStyle = "#000000";
@@ -357,7 +631,6 @@
     ctx.textAlign = "center";
     ctx.fillText(state.hp + " / " + maxHp(state.level), cx, by - px * 1.5);
 
-    // частицы
     for (var i = parts.length - 1; i >= 0; i--) {
       var p = parts[i];
       p.vy += px * 0.04 * dt;
@@ -371,7 +644,6 @@
     }
     ctx.globalAlpha = 1;
 
-    // всплывающие числа
     ctx.lineJoin = "round";
     for (var k = floats.length - 1; k >= 0; k--) {
       var f = floats[k];
@@ -389,6 +661,12 @@
     ctx.globalAlpha = 1;
 
     ctx.restore();
+
+    if (redT > 0) {
+      ctx.fillStyle = "rgba(217,60,60," + (0.35 * redT) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+
     requestAnimationFrame(frame);
   }
 
@@ -397,7 +675,8 @@
 
   load();
   resize();
-  updateHud();
+  refreshUI();
+  if (state.php <= 0) deathModal.classList.remove("hidden");
   requestAnimationFrame(frame);
 })();
 </script>
