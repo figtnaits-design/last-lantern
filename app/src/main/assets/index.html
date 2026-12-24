@@ -3,12 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#14121f">
 <title>Последний Фонарь</title>
-<style>
-  * { box-sizing: border-box; }
 
-  html, body {
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
     margin: 0;
     height: 100%;
     background: #14121f;
@@ -27,23 +32,79 @@
     flex-direction: column;
   }
 
-  button {
+  button,
+  input,
+  select {
     font-family: inherit;
+  }
+
+  button {
     cursor: pointer;
   }
 
-  button:focus-visible {
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
     outline: 2px solid #fff3b0;
     outline-offset: 3px;
   }
 
+  button:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* ---- Игровой интерфейс ---- */
+
   #hud {
     display: flex;
+    align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 12px 18px 8px;
+    padding-top: max(12px, env(safe-area-inset-top));
     font-size: 17px;
     font-weight: bold;
+  }
+
+  #gold {
+    min-width: 0;
+  }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  #lvl {
+    white-space: nowrap;
+  }
+
+  #settingsBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 2px solid #6b6280;
+    border-radius: 10px;
+    background: #2a2540;
+    color: #f3d98b;
+    font-size: 23px;
+    line-height: 1;
+  }
+
+  #settingsBtn:active {
+    background: #3d3560;
   }
 
   .ico {
@@ -58,19 +119,27 @@
     border-radius: 50%;
     border: 2px solid #8a6508;
     background: radial-gradient(
-      circle at 35% 30%, #fff3b0, #ffd54a 45%, #b8860b
+      circle at 35% 30%,
+      #fff3b0,
+      #ffd54a 45%,
+      #b8860b
     );
   }
 
   .ico.gem {
     margin-left: 14px;
     background: linear-gradient(
-      135deg, #d8fbff, #6fe8ff 50%, #1e9ac0
+      135deg,
+      #d8fbff,
+      #6fe8ff 50%,
+      #1e9ac0
     );
     clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
   }
 
-  #panel { padding: 0 16px 4px; }
+  #panel {
+    padding: 0 16px 4px;
+  }
 
   .row {
     display: flex;
@@ -95,7 +164,9 @@
     overflow: hidden;
   }
 
-  .bar.hit { border-color: #ff6b6b; }
+  .bar.hit {
+    border-color: #ff6b6b;
+  }
 
   .fill {
     position: absolute;
@@ -105,9 +176,18 @@
     width: 100%;
   }
 
-  #pfill { background: #3fa34d; }
-  #tfill { background: #d9a441; width: 0; }
-  #tfill.warn { background: #e0483f; }
+  #pfill {
+    background: #3fa34d;
+  }
+
+  #tfill {
+    width: 0;
+    background: #d9a441;
+  }
+
+  #tfill.warn {
+    background: #e0483f;
+  }
 
   .bar span {
     position: absolute;
@@ -130,7 +210,9 @@
     image-rendering: pixelated;
   }
 
-  #shop { padding: 8px 16px 6px; }
+  #shop {
+    padding: 8px 16px 6px;
+  }
 
   #up {
     width: 100%;
@@ -142,8 +224,14 @@
     color: #f3d98b;
   }
 
-  #up:active { background: #3d3560; }
-  #up.off { opacity: 0.45; border-color: #6b6280; }
+  #up:active {
+    background: #3d3560;
+  }
+
+  #up.off {
+    opacity: 0.45;
+    border-color: #6b6280;
+  }
 
   #bottom {
     display: flex;
@@ -163,7 +251,9 @@
     color: #f3d98b;
   }
 
-  #shopBtn:active { background: #3d3560; }
+  #shopBtn:active {
+    background: #3d3560;
+  }
 
   #atk {
     flex: 1;
@@ -184,6 +274,8 @@
     background: #8a2f42;
   }
 
+  /* ---- Общие модальные окна ---- */
+
   .modal {
     position: fixed;
     inset: 0;
@@ -195,8 +287,6 @@
     z-index: 10;
   }
 
-  .modal.hidden { display: none; }
-
   .box {
     width: 86%;
     max-width: 420px;
@@ -205,8 +295,10 @@
     border-radius: 16px;
     padding: 18px;
     max-height: 88vh;
+    max-height: 88dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
+    touch-action: pan-y;
   }
 
   .box h2 {
@@ -221,7 +313,48 @@
     text-align: center;
   }
 
-  #shopModal .box { position: relative; }
+  .muted {
+    color: #8d86a6;
+    font-size: 13px;
+  }
+
+  .btn {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 14px 10px;
+    font-size: 17px;
+    font-weight: bold;
+    border: 3px solid #f3d98b;
+    border-radius: 14px;
+    background: #2a2540;
+    color: #f3d98b;
+  }
+
+  .btn:active {
+    background: #3d3560;
+  }
+
+  .btn.off {
+    opacity: 0.45;
+    border-color: #6b6280;
+  }
+
+  .btn-secondary {
+    border-color: #6b6280;
+    color: #d0c5df;
+    font-size: 14px;
+  }
+
+  /* ---- Магазин ---- */
+
+  #shopModal .box {
+    position: relative;
+  }
+
+  #shopTitle {
+    padding: 0 28px;
+  }
 
   #shopX {
     position: absolute;
@@ -242,9 +375,9 @@
     touch-action: manipulation;
   }
 
-  #shopX:active { background: #3d3560; }
-
-  .muted { color: #8d86a6; font-size: 13px; }
+  #shopX:active {
+    background: #3d3560;
+  }
 
   .item {
     margin: 12px 0 4px;
@@ -253,23 +386,9 @@
     border-radius: 12px;
   }
 
-  .item b { font-size: 18px; }
-
-  .btn {
-    display: block;
-    width: 100%;
-    margin-top: 10px;
-    padding: 14px 10px;
-    font-size: 17px;
-    font-weight: bold;
-    border: 3px solid #f3d98b;
-    border-radius: 14px;
-    background: #2a2540;
-    color: #f3d98b;
+  .item b {
+    font-size: 18px;
   }
-
-  .btn:active { background: #3d3560; }
-  .btn.off { opacity: 0.45; border-color: #6b6280; }
 
   #statLine {
     margin: 4px 0 8px;
@@ -319,9 +438,17 @@
     cursor: pointer;
   }
 
-  .gi.off { opacity: 0.5; }
-  .gi.own { opacity: 0.65; }
-  .gi.leg { box-shadow: 0 0 10px #ffb733; }
+  .gi.off {
+    opacity: 0.5;
+  }
+
+  .gi.own {
+    opacity: 0.65;
+  }
+
+  .gi.leg {
+    box-shadow: 0 0 10px #ffb733;
+  }
 
   .gi canvas {
     width: 42px;
@@ -342,7 +469,10 @@
     overflow-wrap: anywhere;
   }
 
-  .gt b { display: block; font-size: 15px; }
+  .gt b {
+    display: block;
+    font-size: 15px;
+  }
 
   .gt em {
     display: block;
@@ -353,33 +483,371 @@
     font-size: 13px;
   }
 
+  /* ---- Главное меню ---- */
+
+  .screen {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    background: #100f19;
+  }
+
+  #mainMenu {
+    isolation: isolate;
+    background-color: #100f19;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+  }
+
+  /*
+    Место для фонового арта главного меню.
+    Изображение подключим после его подготовки.
+  */
+
+  #mainMenu::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(8, 7, 16, 0.3),
+      rgba(8, 7, 16, 0.68)
+    );
+  }
+
+  .menu-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 26px 22px;
+    border: 2px solid #8e7950;
+    border-radius: 18px;
+    background: rgba(20, 17, 32, 0.92);
+    box-shadow: 0 16px 60px rgba(0, 0, 0, 0.5);
+    text-align: center;
+  }
+
+  .menu-eyebrow {
+    margin: 0 0 12px;
+    color: #b9a77b;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .menu-title {
+    margin: 0;
+    color: #ffe3a0;
+    font-size: clamp(30px, 8vw, 46px);
+    line-height: 1.08;
+    text-shadow: 0 3px 0 #37251e;
+  }
+
+  .menu-description {
+    margin: 18px 0 24px;
+    color: #c8bfd9;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .menu-primary {
+    background: #583328;
+    border-color: #ffdc8c;
+  }
+
+  .menu-primary:active {
+    background: #754635;
+  }
+
+  .menu-note {
+    margin: 18px 0 0;
+    color: #a79db7;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* ---- Декоративная загрузка ---- */
+
+  #loadingScreen {
+    z-index: 40;
+    background: #100f19;
+  }
+
+  .loading-card {
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+  }
+
+  .loading-title {
+    margin: 0 0 24px;
+    color: #ffe3a0;
+    font-size: 28px;
+  }
+
+  .loading-track {
+    height: 20px;
+    overflow: hidden;
+    padding: 3px;
+    border: 2px solid #8e7950;
+    border-radius: 8px;
+    background: #211c32;
+  }
+
+  #loadingFill {
+    width: 0%;
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #ad7037, #ffe0a0);
+    transition: width 160ms linear;
+  }
+
+  #loadingPercent {
+    margin: 12px 0 0;
+    color: #ffe3a0;
+    font-size: 19px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #loadingCaption {
+    min-height: 48px;
+    margin: 12px 0 0;
+    color: #bdb3ce;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ---- Настройки ---- */
+
+  #settingsModal {
+    z-index: 50;
+    padding: 16px;
+  }
+
+  #settingsModal .box {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    padding: 22px 18px 18px;
+    max-height: 90vh;
+    max-height: 90dvh;
+  }
+
+  #settingsTitle {
+    padding: 0 28px;
+  }
+
+  .modal-x {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 2px solid #6b6280;
+    border-radius: 9px;
+    background: #2a2540;
+    color: #f3d98b;
+    font-size: 25px;
+    line-height: 1;
+  }
+
+  .modal-x:active {
+    background: #3d3560;
+  }
+
+  .settings-group {
+    margin: 18px 0 0;
+    padding: 14px;
+    min-width: 0;
+    border: 1px solid #514563;
+    border-radius: 12px;
+    background: #242035;
+  }
+
+  .settings-group legend {
+    padding: 0 7px;
+    color: #f3d98b;
+    font-size: 15px;
+    font-weight: bold;
+  }
+
+  .setting-row + .setting-row {
+    margin-top: 18px;
+  }
+
+  .setting-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    color: #e4dcee;
+    font-size: 14px;
+  }
+
+  .setting-heading output {
+    flex: none;
+    color: #f3d98b;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .setting-range {
+    display: block;
+    width: 100%;
+    min-height: 28px;
+    margin: 0;
+    accent-color: #e8bf68;
+    touch-action: pan-x;
+  }
+
+  .setting-select {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 10px;
+    border: 2px solid #6b6280;
+    border-radius: 9px;
+    background: #171421;
+    color: #f3d98b;
+    font-size: 15px;
+  }
+
+  .setting-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    color: #e4dcee;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .setting-check input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: #e8bf68;
+  }
+
+  #settingsModal .settings-help {
+    margin: 12px 0 0;
+    color: #a99ebc;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  #settingsModal .settings-footer {
+    margin-top: 16px;
+  }
+
+  /* ---- Невысокие экраны ---- */
+
   @media (max-height: 540px) {
-    #hud { padding-top: 6px; }
-    #bottom { padding-bottom: 8px; }
-    #atk, #shopBtn { height: 56px; }
-    #up { padding: 8px; font-size: 15px; }
+    #hud {
+      padding-top: max(6px, env(safe-area-inset-top));
+    }
+
+    #bottom {
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+
+    #atk,
+    #shopBtn {
+      height: 56px;
+    }
+
+    #up {
+      padding: 8px;
+      font-size: 15px;
+    }
+
+    #settingsBtn {
+      width: 30px;
+      height: 30px;
+      font-size: 20px;
+    }
+
+    .screen {
+      align-items: flex-start;
+      padding: 14px;
+      padding-top: max(14px, env(safe-area-inset-top));
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+
+    .menu-card {
+      margin: auto;
+      padding: 18px;
+    }
+
+    .menu-description {
+      margin: 12px 0;
+    }
+
+    .menu-card .btn {
+      padding: 10px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #loadingFill {
+      transition: none;
+    }
   }
 </style>
 </head>
+
 <body>
+  <!-- Игровые счётчики -->
   <div id="hud">
     <div id="gold">
       <span class="ico coin" id="goldIco"></span><span id="goldN">0</span>
       <span class="ico gem" id="gemIco"></span><span id="gemN">0</span>
     </div>
-    <div id="lvl">Этаж 1</div>
+
+    <div class="hud-actions">
+      <div id="lvl">Этаж 1</div>
+
+      <button
+        id="settingsBtn"
+        type="button"
+        aria-label="Открыть настройки"
+        title="Настройки"
+      >⚙</button>
+    </div>
   </div>
 
+  <!-- Здоровье героя и таймер монстра -->
   <div id="panel">
     <div class="row">
       <div class="lab">Вы</div>
+
       <div class="bar" id="pbar">
         <div class="fill" id="pfill"></div>
         <span id="ptxt"></span>
       </div>
     </div>
+
     <div class="row">
       <div class="lab">Монстр</div>
+
       <div class="bar">
         <div class="fill" id="tfill"></div>
         <span id="ttxt"></span>
@@ -387,22 +855,37 @@
     </div>
   </div>
 
+  <!-- Игровая сцена -->
   <canvas id="c"></canvas>
 
+  <!-- Улучшение героя -->
   <div id="shop">
     <button id="up" type="button"></button>
   </div>
 
+  <!-- Основное управление -->
   <div id="bottom">
     <button id="shopBtn" type="button">Магазин</button>
     <button id="atk" type="button">УДАР</button>
   </div>
 
-  <div id="shopModal" class="modal hidden"
-       role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+  <!-- Магазин: закрывается крестиком -->
+  <div
+    id="shopModal"
+    class="modal hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="shopTitle"
+  >
     <div class="box">
-      <button id="shopX" type="button" aria-label="Закрыть магазин">×</button>
+      <button
+        id="shopX"
+        type="button"
+        aria-label="Закрыть магазин"
+      >×</button>
+
       <h2 id="shopTitle">Магазин</h2>
+
       <p id="shopGold"></p>
 
       <div class="item">
@@ -420,27 +903,272 @@
       </div>
 
       <div id="shopList"></div>
-      <p class="muted">Пока магазин открыт, бой стоит на паузе.</p>
-      <button class="btn" id="closeShop" type="button">Закрыть</button>
+
+      <p class="muted">
+        Пока магазин открыт, бой стоит на паузе.
+      </p>
     </div>
   </div>
 
-  <div id="deathModal" class="modal hidden"
-       role="dialog" aria-modal="true" aria-labelledby="deathTitle">
+  <!-- Гибель героя -->
+  <div
+    id="deathModal"
+    class="modal hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="deathTitle"
+  >
     <div class="box">
       <h2 id="deathTitle">Вы погибли</h2>
+
       <p id="deathText"></p>
+
       <button class="btn" id="reviveGold" type="button"></button>
       <button class="btn" id="reviveAd" type="button"></button>
       <button class="btn" id="reviveBack" type="button"></button>
     </div>
   </div>
 
+  <!-- Главное меню -->
+  <section
+    id="mainMenu"
+    class="screen"
+    aria-labelledby="mainMenuTitle"
+  >
+    <div class="menu-card">
+      <p class="menu-eyebrow">Свет ещё не погас</p>
+
+      <h1 id="mainMenuTitle" class="menu-title">
+        Последний<br>Фонарь
+      </h1>
+
+      <p class="menu-description">
+        Спускайтесь во тьму, побеждайте чудовищ
+        и берегите последний огонь.
+      </p>
+
+      <button
+        id="menuPlay"
+        class="btn menu-primary"
+        type="button"
+      >Играть</button>
+
+      <button
+        id="menuSettings"
+        class="btn"
+        type="button"
+      >Настройки</button>
+
+      <p class="menu-note">
+        Не очищайте данные браузера, чтобы не потерять сохранение.
+      </p>
+    </div>
+  </section>
+
+  <!-- Декоративная загрузка -->
+  <section
+    id="loadingScreen"
+    class="screen hidden"
+    aria-labelledby="loadingTitle"
+    aria-busy="true"
+  >
+    <div class="loading-card">
+      <h2 id="loadingTitle" class="loading-title">
+        Разжигаем фонарь…
+      </h2>
+
+      <div
+        id="loadingProgress"
+        class="loading-track"
+        role="progressbar"
+        aria-label="Подготовка игры"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div id="loadingFill"></div>
+      </div>
+
+      <p id="loadingPercent" aria-hidden="true">0%</p>
+
+      <p
+        id="loadingCaption"
+        role="status"
+        aria-live="polite"
+      >Проверяем запасы масла…</p>
+    </div>
+  </section>
+
+  <!-- Настройки -->
+  <div
+    id="settingsModal"
+    class="modal hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settingsTitle"
+    aria-describedby="settingsPauseNote"
+  >
+    <div class="box">
+      <button
+        id="settingsX"
+        class="modal-x"
+        type="button"
+        aria-label="Закрыть настройки"
+      >×</button>
+
+      <h2 id="settingsTitle">Настройки</h2>
+
+      <p id="settingsPauseNote" class="muted">
+        Пока настройки открыты, бой стоит на паузе.
+      </p>
+
+      <fieldset class="settings-group">
+        <legend>Звук</legend>
+
+        <div class="setting-row">
+          <div class="setting-heading">
+            <label for="masterVolume">Общая громкость</label>
+
+            <output
+              id="masterVolumeValue"
+              for="masterVolume"
+            >80%</output>
+          </div>
+
+          <input
+            id="masterVolume"
+            class="setting-range"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="80"
+          >
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-heading">
+            <label for="musicVolume">Музыка</label>
+
+            <output
+              id="musicVolumeValue"
+              for="musicVolume"
+            >45%</output>
+          </div>
+
+          <input
+            id="musicVolume"
+            class="setting-range"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="45"
+          >
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-heading">
+            <label for="effectsVolume">Звуковые эффекты</label>
+
+            <output
+              id="effectsVolumeValue"
+              for="effectsVolume"
+            >75%</output>
+          </div>
+
+          <input
+            id="effectsVolume"
+            class="setting-range"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="75"
+          >
+        </div>
+
+        <div class="setting-row">
+          <label class="setting-check">
+            <input id="muteAudio" type="checkbox">
+            <span>Отключить весь звук</span>
+          </label>
+        </div>
+
+        <p class="settings-help">
+          При сворачивании игры звук приостанавливается.
+        </p>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend>Графика</legend>
+
+        <div class="setting-row">
+          <div class="setting-heading">
+            <label for="particleQuality">
+              Количество частиц
+            </label>
+          </div>
+
+          <select id="particleQuality" class="setting-select">
+            <option value="off">Выключены</option>
+            <option value="low">Мало</option>
+            <option value="medium" selected>Средне</option>
+            <option value="high">Много</option>
+          </select>
+
+          <p class="settings-help">
+            Влияет на декоративные эффекты.
+            Монеты и алмазы останутся видимыми.
+          </p>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-heading">
+            <label for="fpsLimit">Ограничение FPS</label>
+          </div>
+
+          <select id="fpsLimit" class="setting-select">
+            <option value="30">30 FPS — экономия заряда</option>
+            <option value="60" selected>60 FPS — плавно</option>
+            <option value="0">Без ограничения</option>
+          </select>
+
+          <p class="settings-help">
+            Лимит не меняет скорость боя.
+            Максимальная частота зависит от экрана
+            и возможностей устройства.
+          </p>
+        </div>
+      </fieldset>
+
+      <div class="settings-footer">
+        <button
+          id="settingsDone"
+          class="btn"
+          type="button"
+        >Готово</button>
+
+        <button
+          id="settingsToMenu"
+          class="btn btn-secondary hidden"
+          type="button"
+        >В главное меню</button>
+      </div>
+
+      <p class="settings-help">
+        Изменения настроек сохраняются автоматически.
+      </p>
+    </div>
+  </div>
+
 <script>
 (function () {
   "use strict";
-    // ---- Настройки и сохранение ----
+        // ---- Настройки и сохранение ----
   var SAVE_KEY = "lantern_save_v1";
+  var SETTINGS_KEY = "lantern_settings_v1";
+
   var BASE_CRIT = 0.10;
   var BASE_CMULT = 3;
   var PMAX = 100;
@@ -722,7 +1450,9 @@
 
   var medDesc = $("medDesc");
   var buyMed = $("buyMed");
-  var closeShop = $("closeShop");
+
+  // Кнопки closeShop больше нет: магазин закрывает shopX.
+  // Старый обработчик удалим из соответствующей части кода.
 
   var statLine = $("statLine");
   var shopList = $("shopList");
@@ -736,6 +1466,34 @@
 
   var goldN = $("goldN");
   var gemN = $("gemN");
+
+  var mainMenu = $("mainMenu");
+  var menuPlay = $("menuPlay");
+  var menuSettings = $("menuSettings");
+
+  var loadingScreen = $("loadingScreen");
+  var loadingProgress = $("loadingProgress");
+  var loadingFill = $("loadingFill");
+  var loadingPercent = $("loadingPercent");
+  var loadingCaption = $("loadingCaption");
+
+  var settingsBtn = $("settingsBtn");
+  var settingsModal = $("settingsModal");
+  var settingsX = $("settingsX");
+  var settingsDone = $("settingsDone");
+  var settingsToMenu = $("settingsToMenu");
+
+  var masterVolumeInput = $("masterVolume");
+  var musicVolumeInput = $("musicVolume");
+  var effectsVolumeInput = $("effectsVolume");
+  var muteAudioInput = $("muteAudio");
+
+  var masterVolumeValue = $("masterVolumeValue");
+  var musicVolumeValue = $("musicVolumeValue");
+  var effectsVolumeValue = $("effectsVolumeValue");
+
+  var particleQualityInput = $("particleQuality");
+  var fpsLimitInput = $("fpsLimit");
 
   // ---- Состояние игры ----
   // eq: индекс надетого предмета; -1 означает пустой слот.
@@ -765,6 +1523,474 @@
 
   // Алмазы уже начислены, но ещё летят к счётчику.
   var gemPending = 0;
+
+  // ---- Состояние экранов ----
+  var gameStarted = false;
+  var menuOpen = true;
+  var settingsOpen = false;
+  var loadingActive = false;
+  var pageHidden = document.hidden;
+
+  var settingsReturnFocus = null;
+  var loadingFrame = 0;
+
+  // Точки подключения звука и сброса времени игрового цикла.
+  // Их реализацию добавим вместе с движком.
+  var runtimeHooks = {
+    settingsChanged: null,
+    activityChanged: null,
+    userGesture: null,
+    resetClock: null
+  };
+
+  function callRuntimeHook(name) {
+    if (typeof runtimeHooks[name] === "function") {
+      runtimeHooks[name]();
+    }
+  }
+
+  // ---- Пользовательские настройки ----
+  var settings = {
+    masterVolume: 80,
+    musicVolume: 45,
+    effectsVolume: 75,
+    muteAudio: false,
+    particleQuality: "medium",
+    fpsLimit: 60
+  };
+
+  function volumeSetting(value, fallback) {
+    if (
+      value === null ||
+      value === undefined ||
+      typeof value === "boolean" ||
+      (typeof value === "string" && value.trim() === "")
+    ) {
+      return fallback;
+    }
+
+    var n = Number(value);
+
+    if (!isFinite(n)) return fallback;
+
+    return Math.max(0, Math.min(100, Math.round(n)));
+  }
+
+  function loadSettings() {
+    try {
+      var raw = localStorage.getItem(SETTINGS_KEY);
+
+      if (!raw) return;
+
+      var saved = JSON.parse(raw);
+
+      if (
+        !saved ||
+        typeof saved !== "object" ||
+        Array.isArray(saved)
+      ) {
+        return;
+      }
+
+      settings.masterVolume = volumeSetting(
+        saved.masterVolume,
+        settings.masterVolume
+      );
+
+      settings.musicVolume = volumeSetting(
+        saved.musicVolume,
+        settings.musicVolume
+      );
+
+      settings.effectsVolume = volumeSetting(
+        saved.effectsVolume,
+        settings.effectsVolume
+      );
+
+      if (typeof saved.muteAudio === "boolean") {
+        settings.muteAudio = saved.muteAudio;
+      }
+
+      if (
+        ["off", "low", "medium", "high"].indexOf(
+          saved.particleQuality
+        ) !== -1
+      ) {
+        settings.particleQuality = saved.particleQuality;
+      }
+
+      if (
+        saved.fpsLimit === 0 ||
+        saved.fpsLimit === 30 ||
+        saved.fpsLimit === 60
+      ) {
+        settings.fpsLimit = saved.fpsLimit;
+      }
+    } catch (e) {
+      // Используем настройки по умолчанию.
+    }
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(
+        SETTINGS_KEY,
+        JSON.stringify(settings)
+      );
+    } catch (e) {
+      // Настройки продолжат работать до закрытия страницы.
+    }
+  }
+
+  function syncSettingsUI() {
+    masterVolumeInput.value = settings.masterVolume;
+    musicVolumeInput.value = settings.musicVolume;
+    effectsVolumeInput.value = settings.effectsVolume;
+
+    masterVolumeValue.textContent =
+      settings.masterVolume + "%";
+
+    musicVolumeValue.textContent =
+      settings.musicVolume + "%";
+
+    effectsVolumeValue.textContent =
+      settings.effectsVolume + "%";
+
+    muteAudioInput.checked = settings.muteAudio;
+    particleQualityInput.value = settings.particleQuality;
+    fpsLimitInput.value = String(settings.fpsLimit);
+  }
+
+  function updateSettingsFromUI() {
+    settings.masterVolume = volumeSetting(
+      masterVolumeInput.value,
+      80
+    );
+
+    settings.musicVolume = volumeSetting(
+      musicVolumeInput.value,
+      45
+    );
+
+    settings.effectsVolume = volumeSetting(
+      effectsVolumeInput.value,
+      75
+    );
+
+    settings.muteAudio = muteAudioInput.checked;
+    settings.particleQuality = particleQualityInput.value;
+    settings.fpsLimit = Number(fpsLimitInput.value);
+
+    syncSettingsUI();
+    saveSettings();
+
+    callRuntimeHook("settingsChanged");
+    callRuntimeHook("resetClock");
+  }
+
+  // Значения для будущего звукового движка.
+  function audioVolume(channel) {
+    if (settings.muteAudio || pageHidden || loadingActive) {
+      return 0;
+    }
+
+    var channelVolume = channel === "music"
+      ? settings.musicVolume
+      : settings.effectsVolume;
+
+    return (
+      settings.masterVolume / 100 *
+      channelVolume / 100
+    );
+  }
+
+  // Используется только для декоративных частиц.
+  // На монеты, алмазы и начисление наград не влияет.
+  function particleCount(baseCount) {
+    var factors = {
+      off: 0,
+      low: 0.35,
+      medium: 0.65,
+      high: 1
+    };
+
+    return Math.max(
+      0,
+      Math.round(baseCount * factors[settings.particleQuality])
+    );
+  }
+
+  function frameInterval() {
+    return settings.fpsLimit > 0
+      ? 1000 / settings.fpsLimit
+      : 0;
+  }
+
+  // ---- Общие действия экранов ----
+  function releaseAttackVisual() {
+    atkBtn.classList.remove("down");
+  }
+
+  function notifyActivityChanged() {
+    releaseAttackVisual();
+    callRuntimeHook("resetClock");
+    callRuntimeHook("activityChanged");
+  }
+
+  function openSettings() {
+    if (loadingActive || settingsOpen || adBusy) return;
+
+    settingsReturnFocus = document.activeElement;
+    settingsOpen = true;
+
+    syncSettingsUI();
+
+    settingsToMenu.classList.toggle(
+      "hidden",
+      !gameStarted || menuOpen
+    );
+
+    settingsModal.classList.remove("hidden");
+
+    notifyActivityChanged();
+    settingsX.focus();
+  }
+
+  function closeSettings(restoreFocus) {
+    if (!settingsOpen) return;
+
+    settingsOpen = false;
+    settingsModal.classList.add("hidden");
+
+    notifyActivityChanged();
+
+    if (
+      restoreFocus !== false &&
+      settingsReturnFocus &&
+      document.contains(settingsReturnFocus)
+    ) {
+      settingsReturnFocus.focus();
+    }
+
+    settingsReturnFocus = null;
+  }
+
+  function showMainMenu() {
+    if (loadingActive || adBusy) return;
+
+    closeSettings(false);
+
+    menuOpen = true;
+    mainMenu.classList.remove("hidden");
+
+    menuPlay.textContent = gameStarted
+      ? "Продолжить"
+      : "Играть";
+
+    save();
+    notifyActivityChanged();
+    menuPlay.focus();
+  }
+
+  function finishEnteringGame() {
+    loadingActive = false;
+    menuOpen = false;
+    gameStarted = true;
+
+    loadingFrame = 0;
+
+    loadingScreen.classList.add("hidden");
+    loadingScreen.setAttribute("aria-busy", "false");
+    mainMenu.classList.add("hidden");
+
+    notifyActivityChanged();
+
+    if (state.php <= 0) {
+      deathModal.classList.remove("hidden");
+      reviveBackBtn.focus();
+    } else {
+      atkBtn.focus();
+    }
+  }
+
+  function startFromMenu() {
+    if (
+      loadingActive ||
+      settingsOpen ||
+      !menuOpen
+    ) {
+      return;
+    }
+
+    callRuntimeHook("userGesture");
+
+    // При возвращении из меню повторная загрузка не нужна.
+    if (gameStarted) {
+      finishEnteringGame();
+      return;
+    }
+
+    loadingActive = true;
+    mainMenu.classList.add("hidden");
+    loadingScreen.classList.remove("hidden");
+    loadingScreen.setAttribute("aria-busy", "true");
+
+    loadingFill.style.width = "0%";
+    loadingPercent.textContent = "0%";
+    loadingProgress.setAttribute("aria-valuenow", "0");
+    loadingCaption.textContent = "Проверяем запасы масла…";
+
+    notifyActivityChanged();
+
+    // Декоративная заставка, а не загрузка реальных ресурсов.
+    var elapsed = 0;
+    var previous = null;
+    var duration = 1400;
+
+    function loadingStep(now) {
+      if (!loadingActive) return;
+
+      if (previous !== null && !pageHidden) {
+        elapsed += Math.min(100, Math.max(0, now - previous));
+      }
+
+      previous = now;
+
+      var progress = Math.min(
+        100,
+        Math.floor(elapsed / duration * 100)
+      );
+
+      loadingFill.style.width = progress + "%";
+      loadingPercent.textContent = progress + "%";
+      loadingProgress.setAttribute(
+        "aria-valuenow",
+        String(progress)
+      );
+
+      var caption = progress < 35
+        ? "Проверяем запасы масла…"
+        : progress < 75
+          ? "Зажигаем фитиль…"
+          : "Открываем путь во тьму…";
+
+      if (loadingCaption.textContent !== caption) {
+        loadingCaption.textContent = caption;
+      }
+
+      if (progress >= 100) {
+        finishEnteringGame();
+        return;
+      }
+
+      loadingFrame = requestAnimationFrame(loadingStep);
+    }
+
+    loadingFrame = requestAnimationFrame(loadingStep);
+  }
+
+  menuPlay.addEventListener("click", startFromMenu);
+
+  menuSettings.addEventListener("click", function () {
+    callRuntimeHook("userGesture");
+    openSettings();
+  });
+
+  settingsBtn.addEventListener("click", function () {
+    callRuntimeHook("userGesture");
+    openSettings();
+  });
+
+  settingsX.addEventListener("click", function () {
+    closeSettings();
+  });
+
+  settingsDone.addEventListener("click", function () {
+    closeSettings();
+  });
+
+  settingsToMenu.addEventListener("click", showMainMenu);
+
+  [
+    masterVolumeInput,
+    musicVolumeInput,
+    effectsVolumeInput
+  ].forEach(function (input) {
+    input.addEventListener("input", updateSettingsFromUI);
+  });
+
+  [
+    muteAudioInput,
+    particleQualityInput,
+    fpsLimitInput
+  ].forEach(function (input) {
+    input.addEventListener("change", updateSettingsFromUI);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (!settingsOpen) return;
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      closeSettings();
+      return;
+    }
+
+    if (event.key !== "Tab") return;
+
+    var controls = settingsModal.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), ' +
+      'select:not([disabled]), [tabindex="0"]'
+    );
+
+    var visible = [];
+
+    for (var i = 0; i < controls.length; i++) {
+      if (controls[i].getClientRects().length > 0) {
+        visible.push(controls[i]);
+      }
+    }
+
+    if (!visible.length) return;
+
+    var first = visible[0];
+    var last = visible[visible.length - 1];
+    var active = document.activeElement;
+
+    if (
+      event.shiftKey &&
+      (active === first || !settingsModal.contains(active))
+    ) {
+      event.preventDefault();
+      last.focus();
+    } else if (
+      !event.shiftKey &&
+      (active === last || !settingsModal.contains(active))
+    ) {
+      event.preventDefault();
+      first.focus();
+    }
+  }, true);
+
+  document.addEventListener("visibilitychange", function () {
+    pageHidden = document.hidden;
+
+    if (pageHidden) {
+      save();
+      saveSettings();
+    }
+
+    notifyActivityChanged();
+  });
+
+  window.addEventListener("pagehide", function () {
+    save();
+    saveSettings();
+  });
+
+  loadSettings();
+  syncSettingsUI();
 
   // ---- Оплата ----
   function priceText(it) {
@@ -806,12 +2032,21 @@
       var id = SLOTS[i].id;
       var k = state.eq[id];
 
-      if (k < 0) continue;
+      if (
+        !Number.isInteger(k) ||
+        k < 0 ||
+        k >= ITEMS[id].length
+      ) {
+        continue;
+      }
 
       var s = ITEMS[id][k].s;
 
       for (var key in s) {
-        if (Object.prototype.hasOwnProperty.call(s, key)) {
+        if (
+          Object.prototype.hasOwnProperty.call(s, key) &&
+          Object.prototype.hasOwnProperty.call(S, key)
+        ) {
           S[key] += s[key];
         }
       }
@@ -908,14 +2143,32 @@
   }
 
   function paused() {
-    return shopOpen || state.php <= 0;
+    return (
+      !gameStarted ||
+      menuOpen ||
+      loadingActive ||
+      settingsOpen ||
+      pageHidden ||
+      shopOpen ||
+      adBusy ||
+      state.php <= 0
+    );
   }
 
-  // ---- Загрузка и сохранение ----
+  // ---- Загрузка и сохранение прогресса ----
   function num(v, fallback, min) {
+    if (
+      v === null ||
+      v === undefined ||
+      typeof v === "boolean" ||
+      (typeof v === "string" && v.trim() === "")
+    ) {
+      return fallback;
+    }
+
     v = Number(v);
 
-    return isFinite(v) && v >= min
+    return Number.isSafeInteger(Math.floor(v)) && v >= min
       ? Math.floor(v)
       : fallback;
   }
@@ -927,35 +2180,38 @@
       if (raw) {
         var s = JSON.parse(raw);
 
-        if (s && typeof s === "object") {
+        if (
+          s &&
+          typeof s === "object" &&
+          !Array.isArray(s)
+        ) {
           state.gold = num(s.gold, 0, 0);
           state.gems = num(s.gems, 0, 0);
           state.level = num(s.level, 1, 1);
           state.power = num(s.power, 0, 0);
           state.hp = num(s.hp, 0, 1);
 
-          if (s.eq && typeof s.eq === "object") {
+          if (
+            s.eq &&
+            typeof s.eq === "object" &&
+            !Array.isArray(s.eq)
+          ) {
             for (var i = 0; i < SLOTS.length; i++) {
               var id = SLOTS[i].id;
 
               if (
-                !Object.prototype.hasOwnProperty.call(s.eq, id) ||
-                s.eq[id] === null
+                !Object.prototype.hasOwnProperty.call(s.eq, id)
               ) {
                 continue;
               }
 
-              var v = Number(s.eq[id]);
-
-              if (isFinite(v)) {
-                state.eq[id] = Math.max(
-                  -1,
-                  Math.min(
-                    ITEMS[id].length - 1,
-                    Math.floor(v)
-                  )
-                );
-              }
+              state.eq[id] = Math.max(
+                -1,
+                Math.min(
+                  ITEMS[id].length - 1,
+                  num(s.eq[id], -1, -1)
+                )
+              );
             }
           } else {
             // Перенос старого формата сохранения.
@@ -1035,6 +2291,17 @@
     row.appendChild(info);
 
     row.addEventListener("click", function () {
+      if (
+        !shopOpen ||
+        menuOpen ||
+        settingsOpen ||
+        loadingActive ||
+        pageHidden ||
+        state.php <= 0
+      ) {
+        return;
+      }
+
       buyItem(id, idx);
     });
 
@@ -1090,6 +2357,8 @@
   for (var ti = 0; ti < 3; ti++) {
     (function (n) {
       $("tab" + n).addEventListener("click", function () {
+        if (settingsOpen || menuOpen || loadingActive) return;
+
         shopTab = n;
         refreshUI();
       });
@@ -1147,6 +2416,7 @@
       mon().name + " оказался сильнее.";
 
     var rc = reviveCost();
+
     var target = Math.max(
       1,
       state.level - DEATH_ROLLBACK
@@ -1177,8 +2447,8 @@
 
       reviveBackBtn.className = "btn";
     }
-    }
-    // ---- Построение пиксельных спрайтов ----
+  }
+        // ---- Построение пиксельных спрайтов ----
   function build(rows, pal) {
     var c = document.createElement("canvas");
     c.width = rows[0].length;
@@ -1785,6 +3055,9 @@
   var bgDrops = [];
   var bgRipples = [];
 
+  // Качество, с которым подготовлены текущие частицы.
+  var ambientQuality = null;
+
   // ---- Статичный слой пещеры ----
   function buildBg() {
     var c = document.createElement("canvas");
@@ -1875,11 +3148,18 @@
 
   // ---- Подготовка живого фона ----
   function resetAmbient() {
+    ambientQuality = settings.particleQuality;
+
     bgDust.length = 0;
     bgDrops.length = 0;
     bgRipples.length = 0;
 
-    for (var i = 0; i < 22; i++) {
+    // particleCount() объявлена в части 2.
+    // Настройка влияет только на декоративные частицы.
+    var dustCount = particleCount(22);
+    var dropCount = particleCount(6);
+
+    for (var i = 0; i < dustCount; i++) {
       bgDust.push({
         x: Math.random() * W,
         y: Math.random() * H,
@@ -1889,7 +3169,7 @@
       });
     }
 
-    for (var j = 0; j < 6; j++) {
+    for (var j = 0; j < dropCount; j++) {
       bgDrops.push({
         x: W * (0.05 + Math.random() * 0.9),
         y: -Math.random() * H,
@@ -1902,6 +3182,21 @@
   }
 
   function drawAmbient(t, dt) {
+    // Применяем новое качество без перезагрузки игры.
+    if (ambientQuality !== settings.particleQuality) {
+      resetAmbient();
+    }
+
+    if (settings.particleQuality === "off") {
+      return;
+    }
+
+    // Здесь dt измеряется в условных кадрах,
+    // а не миллисекундах. Ограничиваем скачки анимации.
+    dt = typeof dt === "number" && isFinite(dt)
+      ? Math.max(0, Math.min(3, dt))
+      : 0;
+
     var u = lay.px;
     var i;
 
@@ -2030,9 +3325,18 @@
   var last = 0;
 
   // gemPending уже объявлена в части 2.
-  var GOLDS = ["#f3d98b", "#ffe9a8", "#ffffff"];
-    // ---- Частицы и всплывающие надписи ----
+  var GOLDS = ["#f3d98b", "#ffe9a8", "#ffffff"]
+        // ---- Частицы и всплывающие надписи ----
   function spawnParts(n, big, gold) {
+    // Качество влияет только на декоративные частицы,
+    // но не на награды, монеты и алмазы.
+    n = particleCount(n);
+
+    if (n <= 0) {
+      parts.length = 0;
+      return;
+    }
+
     var px = lay.px;
     var greens = mon().cols;
 
@@ -2091,6 +3395,35 @@
     return lay.groundY - lay.hs * (HERO_H - 2);
   }
 
+  // ---- Проверки доступности действий ----
+  function gameplayScreenActive() {
+    return (
+      gameStarted &&
+      !menuOpen &&
+      !loadingActive &&
+      !settingsOpen &&
+      !pageHidden
+    );
+  }
+
+  function shopActionsAllowed() {
+    return (
+      gameplayScreenActive() &&
+      shopOpen &&
+      !adBusy &&
+      state.php > 0
+    );
+  }
+
+  function reviveActionsAllowed() {
+    return (
+      gameplayScreenActive() &&
+      !shopOpen &&
+      !adBusy &&
+      state.php <= 0
+    );
+  }
+
   // ---- Выбор выпадающей монеты ----
   function rollCoin() {
     var ch = mon().chance.slice();
@@ -2121,7 +3454,13 @@
 
   // ---- Координаты иконок относительно холста ----
   function iconX(id) {
-    var icon = $(id).getBoundingClientRect();
+    var element = $(id);
+
+    if (!element) {
+      return W / 2;
+    }
+
+    var icon = element.getBoundingClientRect();
     var canvasRect = cv.getBoundingClientRect();
 
     var scale = canvasRect.width > 0
@@ -2133,11 +3472,16 @@
     ) * scale;
   }
 
-  // Иконки HUD находятся выше холста, поэтому ty
-  // может быть отрицательной. В части 5 полёт заканчивается
-  // у верхней границы холста, без рисования поверх HTML.
+  // Иконки HUD находятся выше холста, поэтому координата
+  // может быть отрицательной.
   function iconY(id) {
-    var icon = $(id).getBoundingClientRect();
+    var element = $(id);
+
+    if (!element) {
+      return 0;
+    }
+
+    var icon = element.getBoundingClientRect();
     var canvasRect = cv.getBoundingClientRect();
 
     var scale = canvasRect.height > 0
@@ -2202,8 +3546,8 @@
       coins.push(coin);
     }
 
-    // Начисляем сразу: перезагрузка страницы не теряет добычу.
-    // gemPending управляет только отображением счётчика.
+    // Добыча начисляется сразу.
+    // gemPending влияет только на отображение счётчика.
     state.gold += gotGold;
     state.gems += gotGems;
     gemPending += gotGems;
@@ -2316,6 +3660,7 @@
 
     if (S.heal > 0 && state.php > 0) {
       var before = state.php;
+
       state.php = Math.min(pmax(), state.php + S.heal);
 
       if (state.php > before) {
@@ -2388,6 +3733,8 @@
   }
 
   // ---- Удар монстра ----
+  var pbarHitTimer = 0;
+
   function monsterHit() {
     if (paused()) return;
 
@@ -2436,17 +3783,20 @@
     }, 250);
 
     if (state.php <= 0) {
-      atkBtn.classList.remove("down");
+      clearTimeout(downTimer);
+      releaseAttackVisual();
 
       save();
       refreshUI();
 
       deathModal.classList.remove("hidden");
+      notifyActivityChanged();
+      reviveBackBtn.focus();
+
       return;
     }
 
-    // Как в исходнике: смертельный удар по игроку
-    // не вызывает ответный урон шипами.
+    // Смертельный удар по игроку не вызывает урон шипами.
     if (S.thorn > 0) {
       var thornDamage = Math.max(
         1,
@@ -2473,20 +3823,17 @@
     refreshUI();
   }
 
-  var pbarHitTimer = 0;
-
   // ---- Покупка снаряжения ----
   function buyItem(id, idx) {
-    if (!shopOpen || state.php <= 0) return;
+    if (!shopActionsAllowed()) return;
 
-    // Проверка аргументов до обращения к предмету.
     if (!Object.prototype.hasOwnProperty.call(ITEMS, id)) {
       return;
     }
 
     if (
       typeof idx !== "number" ||
-      idx !== Math.floor(idx) ||
+      !Number.isInteger(idx) ||
       idx < 0 ||
       idx >= ITEMS[id].length
     ) {
@@ -2506,8 +3853,8 @@
 
     var after = pmax();
 
-    // При увеличении максимума HP добавляем ту же разницу
-    // к текущему здоровью, как в исходнике.
+    // При увеличении максимального HP добавляем разницу
+    // к текущему здоровью.
     state.php = Math.min(
       after,
       state.php + Math.max(0, after - before)
@@ -2532,15 +3879,17 @@
     swing = 0;
 
     clearTimeout(pbarHitTimer);
+    pbarHitTimer = 0;
     pbar.classList.remove("hit");
 
     clearTimeout(downTimer);
-    atkBtn.classList.remove("down");
+    downTimer = 0;
+    releaseAttackVisual();
   }
 
   // ---- Возрождение ----
   function revive(mode) {
-    if (adBusy || state.php > 0) return;
+    if (!reviveActionsAllowed()) return;
 
     if (
       mode !== "gold" &&
@@ -2572,7 +3921,7 @@
     parts.length = 0;
     coins.length = 0;
 
-    // Все алмазы уже начислены при выпадении.
+    // Алмазы уже начислены при выпадении.
     gemPending = 0;
 
     resetCombatEffects();
@@ -2583,25 +3932,47 @@
 
     save();
     refreshUI();
+    notifyActivityChanged();
+    atkBtn.focus();
   }
 
   // ---- Реклама: демонстрационная заглушка ----
   var adTimer = 0;
 
   function watchAd() {
-    if (adBusy || state.php > 0) return;
+    if (!reviveActionsAllowed()) return;
 
     adBusy = true;
     adLeft = AD_SECONDS;
 
+    var remainingMs = AD_SECONDS * 1000;
+    var previousTick = performance.now();
+
     refreshUI();
+    notifyActivityChanged();
 
     clearInterval(adTimer);
 
     adTimer = setInterval(function () {
-      adLeft -= 1;
+      var now = performance.now();
+      var elapsed = Math.max(0, now - previousTick);
 
-      if (adLeft <= 0) {
+      previousTick = now;
+
+      // Демонстрационный отсчёт останавливается
+      // при сворачивании вкладки и открытии других экранов.
+      if (!gameplayScreenActive()) {
+        return;
+      }
+
+      remainingMs = Math.max(
+        0,
+        remainingMs - Math.min(elapsed, 1000)
+      );
+
+      var nextLeft = Math.ceil(remainingMs / 1000);
+
+      if (remainingMs <= 0) {
         clearInterval(adTimer);
         adTimer = 0;
 
@@ -2609,23 +3980,34 @@
         adBusy = false;
 
         revive("ad");
-      } else {
+      } else if (nextLeft !== adLeft) {
+        adLeft = nextLeft;
         refreshUI();
       }
-    }, 1000);
+    }, 100);
   }
 
   // ---- Открытие и закрытие магазина ----
   function openShopModal() {
-    if (state.php <= 0 || adBusy || shopOpen) return;
+    if (
+      !gameplayScreenActive() ||
+      state.php <= 0 ||
+      adBusy ||
+      shopOpen
+    ) {
+      return;
+    }
+
+    callRuntimeHook("userGesture");
 
     shopOpen = true;
 
     clearTimeout(downTimer);
-    atkBtn.classList.remove("down");
+    releaseAttackVisual();
 
     refreshUI();
     shopModal.classList.remove("hidden");
+    notifyActivityChanged();
 
     if (shopX) {
       shopX.focus();
@@ -2633,14 +4015,21 @@
   }
 
   function closeShopModal() {
-    if (!shopOpen) return;
+    if (
+      !shopOpen ||
+      !gameplayScreenActive() ||
+      adBusy
+    ) {
+      return;
+    }
 
     shopOpen = false;
     shopModal.classList.add("hidden");
 
-    // Таймер удара монстра не сбрасываем:
-    // магазин приостанавливает бой, а не отменяет атаку.
+    // Таймер удара монстра сохраняем:
+    // магазин приостанавливает бой, но не отменяет атаку.
     refreshUI();
+    notifyActivityChanged();
     shopBtn.focus();
   }
 
@@ -2650,12 +4039,14 @@
   function pressAttack() {
     if (paused()) return;
 
+    callRuntimeHook("userGesture");
+
     atkBtn.classList.add("down");
 
     clearTimeout(downTimer);
 
     downTimer = setTimeout(function () {
-      atkBtn.classList.remove("down");
+      releaseAttackVisual();
     }, 90);
 
     attack();
@@ -2669,7 +4060,7 @@
   });
 
   // Клавиатура и активация средствами доступности.
-  // Обычный pointer-click здесь не дублирует pointerdown.
+  // Обычный pointer-click не дублирует pointerdown.
   atkBtn.addEventListener("click", function (e) {
     if (e.detail === 0) {
       pressAttack();
@@ -2678,7 +4069,7 @@
 
   atkBtn.addEventListener("pointercancel", function () {
     clearTimeout(downTimer);
-    atkBtn.classList.remove("down");
+    releaseAttackVisual();
   });
 
   atkBtn.addEventListener("contextmenu", function (e) {
@@ -2691,7 +4082,11 @@
 
     var price = cost();
 
-    if (state.gold < price) return;
+    if (!Number.isFinite(price) || state.gold < price) {
+      return;
+    }
+
+    callRuntimeHook("userGesture");
 
     state.gold -= price;
     state.power += 1;
@@ -2702,14 +4097,19 @@
 
   // ---- Кнопки магазина ----
   shopBtn.addEventListener("click", openShopModal);
-  closeShop.addEventListener("click", closeShopModal);
 
+  // Удалённой кнопки closeShop больше нет.
   if (shopX) {
     shopX.addEventListener("click", closeShopModal);
   }
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && shopOpen) {
+    if (
+      e.key === "Escape" &&
+      shopOpen &&
+      gameplayScreenActive() &&
+      !adBusy
+    ) {
       e.preventDefault();
       closeShopModal();
     }
@@ -2718,8 +4118,7 @@
   // ---- Покупка аптечки ----
   buyMed.addEventListener("click", function () {
     if (
-      !shopOpen ||
-      state.php <= 0 ||
+      !shopActionsAllowed() ||
       state.php >= pmax()
     ) {
       return;
@@ -2728,6 +4127,8 @@
     var price = medCost();
 
     if (state.gold < price) return;
+
+    callRuntimeHook("userGesture");
 
     state.gold -= price;
     state.php = Math.min(pmax(), state.php + HEAL);
@@ -2738,32 +4139,434 @@
 
   // ---- Кнопки возрождения ----
   reviveGoldBtn.addEventListener("click", function () {
+    if (!reviveActionsAllowed()) return;
+
+    callRuntimeHook("userGesture");
     revive("gold");
   });
 
-  reviveAdBtn.addEventListener("click", watchAd);
+  reviveAdBtn.addEventListener("click", function () {
+    if (!reviveActionsAllowed()) return;
+
+    callRuntimeHook("userGesture");
+    watchAd();
+  });
 
   reviveBackBtn.addEventListener("click", function () {
+    if (!reviveActionsAllowed()) return;
+
+    callRuntimeHook("userGesture");
     revive("back");
   });
 
-  // ---- Сохранение при уходе со страницы ----
-  window.addEventListener("pagehide", function () {
-    save();
-  });
+  // Сохранение при уходе со страницы и обработка
+  // видимости уже подключены в части 2
+        // ---- Звуковой движок без внешних файлов ----
+  var audioEngine = {
+    context: null,
+    master: null,
+    music: null,
+    effects: null,
+    timer: 0,
+    note: 0,
+    nextNote: 0,
+    failed: false
+  };
 
-  document.addEventListener("visibilitychange", function () {
-    // После возвращения не учитываем время отсутствия
-    // как один огромный шаг игрового цикла.
-    last = 0;
+  function soundSceneActive() {
+    return (
+      gameStarted &&
+      !menuOpen &&
+      !loadingActive &&
+      !settingsOpen &&
+      !pageHidden &&
+      !document.hidden &&
+      !adBusy
+    );
+  }
 
-    if (document.hidden) {
-      clearTimeout(downTimer);
-      atkBtn.classList.remove("down");
-      save();
+  function smoothAudioGain(node, value) {
+    if (!node || !audioEngine.context) return;
+
+    var now = audioEngine.context.currentTime;
+
+    node.gain.cancelScheduledValues(now);
+    node.gain.setTargetAtTime(value, now, 0.035);
+  }
+
+  function syncAudioSettings() {
+    if (!audioEngine.context) return;
+
+    smoothAudioGain(
+      audioEngine.master,
+      soundSceneActive() ? 1 : 0
+    );
+
+    smoothAudioGain(
+      audioEngine.music,
+      audioVolume("music")
+    );
+
+    smoothAudioGain(
+      audioEngine.effects,
+      audioVolume("effects")
+    );
+  }
+
+  function createAudioEngine() {
+    if (audioEngine.context || audioEngine.failed) return;
+
+    var AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) {
+      audioEngine.failed = true;
+      return;
     }
+
+    var context = null;
+
+    try {
+      context = new AudioContextClass();
+
+      var master = context.createGain();
+      var music = context.createGain();
+      var effects = context.createGain();
+
+      master.gain.value = 0;
+      music.gain.value = 0;
+      effects.gain.value = 0;
+
+      music.connect(master);
+      effects.connect(master);
+      master.connect(context.destination);
+
+      audioEngine.context = context;
+      audioEngine.master = master;
+      audioEngine.music = music;
+      audioEngine.effects = effects;
+
+      audioEngine.timer = window.setInterval(
+        updateMusic,
+        100
+      );
+
+      syncAudioSettings();
+    } catch (e) {
+      audioEngine.failed = true;
+
+      if (context) {
+        try {
+          var closing = context.close();
+
+          if (closing && typeof closing.catch === "function") {
+            closing.catch(function () {});
+          }
+        } catch (ignored) {}
+      }
+    }
+  }
+
+  function unlockAudio() {
+    createAudioEngine();
+
+    var context = audioEngine.context;
+
+    if (!context || context.state === "closed") return;
+
+    if (context.state !== "running") {
+      try {
+        var resuming = context.resume();
+
+        if (resuming && typeof resuming.then === "function") {
+          resuming.then(function () {
+            syncAudioSettings();
+            updateMusic();
+          }).catch(function () {
+            // Браузер может потребовать новый жест пользователя.
+          });
+        }
+      } catch (e) {
+        // Отсутствие звука не мешает игровому процессу.
+      }
+    }
+
+    syncAudioSettings();
+  }
+
+  // startOffset и duration задаются в секундах.
+  function playTone(
+    frequency,
+    endFrequency,
+    duration,
+    volume,
+    waveform,
+    channel,
+    startOffset
+  ) {
+    var context = audioEngine.context;
+
+    if (
+      !context ||
+      context.state !== "running" ||
+      !soundSceneActive() ||
+      settings.muteAudio ||
+      audioVolume(channel) <= 0
+    ) {
+      return;
+    }
+
+    try {
+      var oscillator = context.createOscillator();
+      var envelope = context.createGain();
+
+      var start = context.currentTime + (startOffset || 0);
+      var end = start + duration;
+
+      oscillator.type = waveform || "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      oscillator.frequency.exponentialRampToValueAtTime(
+        Math.max(1, endFrequency),
+        end
+      );
+
+      envelope.gain.setValueAtTime(0, start);
+      envelope.gain.linearRampToValueAtTime(
+        volume,
+        start + Math.min(0.012, duration * 0.2)
+      );
+
+      envelope.gain.exponentialRampToValueAtTime(
+        0.0001,
+        end
+      );
+
+      oscillator.connect(envelope);
+      envelope.connect(
+        channel === "music"
+          ? audioEngine.music
+          : audioEngine.effects
+      );
+
+      oscillator.onended = function () {
+        oscillator.disconnect();
+        envelope.disconnect();
+      };
+
+      oscillator.start(start);
+      oscillator.stop(end + 0.02);
+    } catch (e) {
+      // Ошибка аудио не прерывает игру.
+    }
+  }
+
+  function playGameSound(name) {
+    if (name === "hit") {
+      playTone(170, 65, 0.09, 0.12, "triangle", "effects");
+    } else if (name === "crit") {
+      playTone(280, 70, 0.16, 0.16, "triangle", "effects");
+      playTone(620, 210, 0.10, 0.045, "square", "effects");
+    } else if (name === "hurt") {
+      playTone(125, 42, 0.18, 0.14, "triangle", "effects");
+    } else if (name === "dodge") {
+      playTone(430, 850, 0.12, 0.06, "sine", "effects");
+    } else if (name === "kill") {
+      playTone(330, 330, 0.15, 0.09, "sine", "effects");
+      playTone(440, 440, 0.18, 0.08, "sine", "effects", 0.07);
+      playTone(660, 660, 0.24, 0.07, "sine", "effects", 0.14);
+    } else if (name === "buy") {
+      playTone(520, 520, 0.10, 0.07, "sine", "effects");
+      playTone(780, 780, 0.16, 0.06, "sine", "effects", 0.07);
+    } else if (name === "revive") {
+      playTone(262, 262, 0.20, 0.07, "sine", "effects");
+      playTone(392, 392, 0.24, 0.06, "sine", "effects", 0.10);
+      playTone(524, 524, 0.32, 0.06, "sine", "effects", 0.20);
+    } else if (name === "death") {
+      playTone(180, 45, 0.60, 0.13, "triangle", "effects");
+    }
+  }
+
+  // Тихая процедурная мелодия пещеры.
+  var musicNotes = [
+    220, 0, 261.63, 0,
+    329.63, 293.66, 0, 261.63,
+    196, 0, 246.94, 0,
+    293.66, 261.63, 0, 196
+  ];
+
+  function updateMusic() {
+    var context = audioEngine.context;
+
+    if (
+      !context ||
+      context.state !== "running" ||
+      !soundSceneActive() ||
+      audioVolume("music") <= 0
+    ) {
+      audioEngine.nextNote = 0;
+      return;
+    }
+
+    var now = context.currentTime;
+
+    if (
+      !audioEngine.nextNote ||
+      audioEngine.nextNote < now - 0.1
+    ) {
+      audioEngine.nextNote = now + 0.03;
+    }
+
+    // Планируем только ближайшие ноты, без накопления
+    // очереди после переключения вкладки.
+    while (audioEngine.nextNote < now + 0.18) {
+      var frequency = musicNotes[
+        audioEngine.note % musicNotes.length
+      ];
+
+      var offset = Math.max(
+        0,
+        audioEngine.nextNote - context.currentTime
+      );
+
+      if (frequency > 0) {
+        playTone(
+          frequency,
+          frequency,
+          0.65,
+          0.045,
+          "sine",
+          "music",
+          offset
+        );
+
+        playTone(
+          frequency / 2,
+          frequency / 2,
+          0.80,
+          0.025,
+          "sine",
+          "music",
+          offset
+        );
+      }
+
+      audioEngine.note += 1;
+      audioEngine.nextNote += 0.48;
+    }
+  }
+
+  // Подключаем звук к существующим функциям части 4.
+  // Их игровая логика и проверки остаются прежними.
+  var reactWithoutAudio = react;
+
+  react = function (crit) {
+    reactWithoutAudio(crit);
+    playGameSound(crit ? "crit" : "hit");
+  };
+
+  var killMonsterWithoutAudio = killMonster;
+
+  killMonster = function () {
+    killMonsterWithoutAudio();
+    playGameSound("kill");
+  };
+
+  var monsterHitWithoutAudio = monsterHit;
+
+  monsterHit = function () {
+    if (paused()) return;
+
+    var previousHp = state.php;
+
+    monsterHitWithoutAudio();
+
+    if (state.php <= 0 && previousHp > 0) {
+      playGameSound("death");
+    } else if (state.php < previousHp) {
+      playGameSound("hurt");
+    } else {
+      playGameSound("dodge");
+    }
+  };
+
+  var buyItemWithoutAudio = buyItem;
+
+  buyItem = function (id, idx) {
+    var previousGold = state.gold;
+    var previousGems = state.gems;
+
+    buyItemWithoutAudio(id, idx);
+
+    if (
+      state.gold !== previousGold ||
+      state.gems !== previousGems
+    ) {
+      playGameSound("buy");
+    }
+  };
+
+  var reviveWithoutAudio = revive;
+
+  revive = function (mode) {
+    var wasDead = state.php <= 0;
+
+    reviveWithoutAudio(mode);
+
+    if (wasDead && state.php > 0) {
+      playGameSound("revive");
+    }
+  };
+
+  // Эти обработчики добавлены после обработчиков части 4,
+  // поэтому видят результат покупки.
+  var upgradeGoldBefore = null;
+  var medicineGoldBefore = null;
+
+  upBtn.addEventListener("click", function () {
+    upgradeGoldBefore = state.gold;
+  }, true);
+
+  upBtn.addEventListener("click", function () {
+    if (
+      upgradeGoldBefore !== null &&
+      state.gold < upgradeGoldBefore
+    ) {
+      playGameSound("buy");
+    }
+
+    upgradeGoldBefore = null;
   });
-    // ---- Обновление боевых анимаций ----
+
+  buyMed.addEventListener("click", function () {
+    medicineGoldBefore = state.gold;
+  }, true);
+
+  buyMed.addEventListener("click", function () {
+    if (
+      medicineGoldBefore !== null &&
+      state.gold < medicineGoldBefore
+    ) {
+      playGameSound("buy");
+    }
+
+    medicineGoldBefore = null;
+  });
+
+  // Разблокировка аудио только настоящим жестом пользователя.
+  // Это также позволяет включить звук после изменения настроек.
+  document.addEventListener("pointerdown", function (event) {
+    if (event.isTrusted) {
+      unlockAudio();
+    }
+  }, true);
+
+  document.addEventListener("keydown", function (event) {
+    if (event.isTrusted && !event.repeat) {
+      unlockAudio();
+    }
+  }, true);
+
+  // ---- Обновление боевых анимаций ----
   // dt измеряется в условных кадрах по 1/60 секунды.
   function updateEffects(dt) {
     flash = Math.max(0, flash - 0.09 * dt);
@@ -2793,6 +4596,10 @@
     if (Math.abs(sq) < 0.001 && Math.abs(sqv) < 0.001) {
       sq = 0;
       sqv = 0;
+    }
+
+    if (settings.particleQuality === "off") {
+      parts.length = 0;
     }
 
     for (var i = parts.length - 1; i >= 0; i--) {
@@ -2857,7 +4664,6 @@
           );
 
           // Над холстом находятся HTML-счётчики.
-          // Уводим добычу за его верхнюю границу.
           c.ty = -lay.px * 4;
         }
       } else {
@@ -3128,6 +4934,8 @@
 
   // ---- Частицы, добыча и надписи ----
   function drawParticles() {
+    if (settings.particleQuality === "off") return;
+
     ctx.save();
 
     for (var i = 0; i < parts.length; i++) {
@@ -3154,7 +4962,7 @@
       var c = coins[i];
 
       ctx.globalAlpha = c.flying
-        ? 1 - Math.max(0, (c.flyAge - 25) / 7)
+        ? Math.max(0, 1 - Math.max(0, (c.flyAge - 25) / 7))
         : 1;
 
       drawCoin(c, lay.px);
@@ -3202,7 +5010,7 @@
 
     if (state.php <= 0) {
       ttxt.textContent = "—";
-    } else if (shopOpen) {
+    } else if (paused()) {
       ttxt.textContent = "Пауза";
     } else {
       var remaining = Math.max(0, interval - atkT);
@@ -3212,27 +5020,47 @@
     }
   }
 
-  // ---- Основной игровой цикл ----
-  function frame(t) {
-    var dtms = last === 0
-      ? 0
-      : Math.max(0, Math.min(50, t - last));
+  // ---- Время игрового цикла ----
+  var frameRequest = 0;
+  var previousFrameTime = null;
+  var renderAccumulator = 0;
+  var simulationAccumulator = 0;
+  var sceneTime = 0;
 
-    last = t;
+  var fixedStepMs = 1000 / 60;
+  var maximumFrameDelta = 100;
 
-    // Скрытая вкладка не продвигает бой.
-    if (document.hidden) {
-      last = 0;
-      requestAnimationFrame(frame);
-      return;
-    }
+  function resetFrameClock() {
+    last = 0;
+    previousFrameTime = null;
+    renderAccumulator = 0;
+    simulationAccumulator = 0;
+  }
 
-    var dt = dtms / (1000 / 60);
+  // Полная остановка сцены при меню, настройках и загрузке.
+  // Магазин и смерть останавливают бой через paused(),
+  // но не мешают завершаться полёту добычи и эффектам.
+  function sceneAnimationActive() {
+    return (
+      gameStarted &&
+      !menuOpen &&
+      !loadingActive &&
+      !settingsOpen &&
+      !pageHidden &&
+      !document.hidden &&
+      !adBusy
+    );
+  }
 
-    layout();
+  function updateGameStep(stepMs) {
+    if (!sceneAnimationActive()) return;
+
+    var dt = stepMs / fixedStepMs;
+
+    sceneTime += stepMs;
 
     if (!paused()) {
-      atkT += dtms;
+      atkT += stepMs;
 
       var interval = monInterval();
 
@@ -3242,12 +5070,12 @@
       }
     }
 
-    // Добыча и визуальные эффекты завершаются даже
-    // при открытом магазине. Сам бой стоит на паузе.
     updateEffects(dt);
     updateCoins(dt);
-    updateAttackTimerUI();
+  }
 
+  // ---- Отрисовка сцены ----
+  function renderScene(t, ambientDt) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
@@ -3271,7 +5099,7 @@
       ctx.fillRect(0, 0, W, H);
     }
 
-    drawAmbient(t, dt);
+    drawAmbient(t, ambientDt);
     drawHero(t);
     drawMonster(t);
     drawParticles();
@@ -3288,27 +5116,166 @@
     }
 
     drawFloats();
-
-    requestAnimationFrame(frame);
   }
 
-  // ---- Запуск игры ----
+  // ---- Основной игровой цикл ----
+  function frame(t) {
+    frameRequest = requestAnimationFrame(frame);
+
+    if (pageHidden || document.hidden) {
+      resetFrameClock();
+      return;
+    }
+
+    if (previousFrameTime === null) {
+      previousFrameTime = t;
+      last = t;
+
+      updateAttackTimerUI();
+      renderScene(sceneTime, 0);
+      return;
+    }
+
+    var elapsed = Math.max(
+      0,
+      Math.min(maximumFrameDelta, t - previousFrameTime)
+    );
+
+    previousFrameTime = t;
+    last = t;
+    renderAccumulator += elapsed;
+
+    var interval = frameInterval();
+
+    // Небольшой допуск компенсирует дробные интервалы RAF.
+    if (
+      interval > 0 &&
+      renderAccumulator + 0.1 < interval
+    ) {
+      return;
+    }
+
+    var frameElapsed = renderAccumulator;
+    renderAccumulator = 0;
+
+    if (interval > 0) {
+      // Сохраняем остаток времени для стабильного лимита FPS.
+      var intervalsPassed = Math.max(
+        1,
+        Math.floor((frameElapsed + 0.1) / interval)
+      );
+
+      renderAccumulator = Math.max(
+        0,
+        frameElapsed - intervalsPassed * interval
+      );
+    }
+
+    // В расчёт игры идёт прошедшее время без повторного
+    // учёта остатка, оставленного для ограничителя FPS.
+    var simulationElapsed = frameElapsed - renderAccumulator;
+
+    if (sceneAnimationActive()) {
+      simulationAccumulator += Math.min(
+        maximumFrameDelta,
+        simulationElapsed
+      );
+
+      // Фиксированный шаг обеспечивает одинаковую скорость
+      // боя, частиц и добычи при 30, 60 и без лимита FPS.
+      while (simulationAccumulator + 0.0001 >= fixedStepMs) {
+        simulationAccumulator = Math.max(
+          0,
+          simulationAccumulator - fixedStepMs
+        );
+
+        updateGameStep(fixedStepMs);
+
+        // Внутри шага мог смениться экран и сброситься часы.
+        if (!sceneAnimationActive()) {
+          simulationAccumulator = 0;
+          break;
+        }
+      }
+    } else {
+      simulationAccumulator = 0;
+    }
+
+    updateAttackTimerUI();
+
+    var ambientDt = sceneAnimationActive()
+      ? Math.min(3, simulationElapsed / fixedStepMs)
+      : 0;
+
+    renderScene(sceneTime, ambientDt);
+  }
+
+  // ---- Подключение настроек и экранов ----
+  runtimeHooks.userGesture = unlockAudio;
+  runtimeHooks.resetClock = resetFrameClock;
+
+  runtimeHooks.settingsChanged = function () {
+    if (settings.particleQuality === "off") {
+      parts.length = 0;
+    }
+
+    resetAmbient();
+    syncAudioSettings();
+
+    audioEngine.nextNote = 0;
+  };
+
+  runtimeHooks.activityChanged = function () {
+    audioEngine.nextNote = 0;
+
+    syncAudioSettings();
+    updateAttackTimerUI();
+  };
+
+  // При изменении размеров не учитываем время
+  // перестроения холста как время игрового процесса.
+  window.addEventListener("resize", resetFrameClock);
+
+  // ---- Первичная инициализация ----
+  // В части 2 загружаются только настройки.
+  // Сохранение игрового прогресса читаем здесь один раз.
   load();
   resize();
 
   shopOpen = false;
+  gemPending = 0;
+  atkT = 0;
+
   shopModal.classList.add("hidden");
+  deathModal.classList.add("hidden");
+  settingsModal.classList.add("hidden");
 
-  if (state.php <= 0) {
-    deathModal.classList.remove("hidden");
-  } else {
-    deathModal.classList.add("hidden");
-  }
+  gameStarted = false;
+  menuOpen = true;
+  settingsOpen = false;
+  loadingActive = false;
+  pageHidden = document.hidden;
 
+  mainMenu.classList.remove("hidden");
+  menuPlay.textContent = "Играть";
+
+  loadingScreen.classList.add("hidden");
+  loadingScreen.setAttribute("aria-busy", "false");
+
+  syncSettingsUI();
   refreshUI();
   updateAttackTimerUI();
 
-  requestAnimationFrame(frame);
+  resetFrameClock();
+
+  // Начальный кадр виден под меню.
+  renderScene(sceneTime, 0);
+
+  if (!pageHidden) {
+    menuPlay.focus();
+  }
+
+  frameRequest = requestAnimationFrame(frame);
 })();
 </script>
 </body>
