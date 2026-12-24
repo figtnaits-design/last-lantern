@@ -215,9 +215,8 @@
   var CRIT_CHANCE = 0.10;
   var CRIT_MULT = 3;
   var PMAX = 100;            // здоровье игрока
-  var ATK_INTERVAL = 2000;   // мс между ударами монстра
   var HEAL = 50;             // лечение аптечки
-  var DEATH_ROLLBACK = 2;    // на сколько врагов назад при бесплатном возрождении
+  var DEATH_ROLLBACK = 2;    // на сколько этажей назад при бесплатном возрождении
   var AD_SECONDS = 3;        // длительность "рекламы"-заглушки
 
   var WEAPONS = [
@@ -237,13 +236,31 @@
     { name: "Броня Света",       red: 0.70, cost: 10,   gem: true }
   ];
 
-  var COINS_PER_KILL = 4;
-  var COIN_TYPES = [
-    { id: "bronze", chance: 0.50, mult: 0.5, col: "#c77d3a", col2: "#8a4f1e" },
-    { id: "silver", chance: 0.30, mult: 1,   col: "#d5dbe3", col2: "#8b95a3" },
-    { id: "gold",   chance: 0.19, mult: 2.5, col: "#ffd54a", col2: "#b8860b" },
-    { id: "gem",    chance: 0.01, mult: 0,   col: "#6fe8ff", col2: "#1e9ac0" }
+  // ---- Монстры (характеристики фиксированные) ----
+  // interval: мс между ударами монстра
+  // chance: шансы монет [бронза, серебро, золото, алмаз], сумма = 1
+  // scale: размер спрайта, cols: цвета частиц
+  var MONSTERS = [
+    { name: "Слизень",      hp: 20,  dmg: 2,  interval: 2000, reward: 5,  scale: 1.0,
+      chance: [0.70, 0.21, 0.08, 0.01], cols: ["#4caf50", "#a5e6a0", "#2e7d32", "#4caf50"] },
+    { name: "Летучая мышь", hp: 40,  dmg: 5,  interval: 1200, reward: 10, scale: 0.95,
+      chance: [0.55, 0.30, 0.13, 0.02], cols: ["#7a4bb8", "#a47be0", "#4a2a75", "#7a4bb8"] },
+    { name: "Гоблин",       hp: 80,  dmg: 10, interval: 1700, reward: 20, scale: 1.05,
+      chance: [0.42, 0.32, 0.23, 0.03], cols: ["#6aa84f", "#9ad37a", "#8a5a2b", "#6aa84f"] },
+    { name: "Орк",          hp: 120, dmg: 15, interval: 2600, reward: 30, scale: 1.15,
+      chance: [0.30, 0.33, 0.32, 0.05], cols: ["#4e7a3a", "#78a860", "#6b6b7a", "#4e7a3a"] },
+    { name: "Демон",        hp: 250, dmg: 40, interval: 3200, reward: 80, scale: 1.25,
+      chance: [0.15, 0.27, 0.50, 0.08], cols: ["#c0392b", "#e8604a", "#ff8a2a", "#c0392b"] }
   ];
+
+  // Порядок важен: совпадает с порядком шансов в chance
+  var COIN_TYPES = [
+    { id: "bronze", mult: 0.5, col: "#c77d3a", col2: "#8a4f1e" },
+    { id: "silver", mult: 1,   col: "#d5dbe3", col2: "#8b95a3" },
+    { id: "gold",   mult: 2.5, col: "#ffd54a", col2: "#b8860b" },
+    { id: "gem",    mult: 0,   col: "#6fe8ff", col2: "#1e9ac0" }
+  ];
+  var COINS_PER_KILL = 4;
 
   function priceText(it) { return it.gem ? it.cost + " 💎" : it.cost + " зол."; }
   function canPay(it) { return it.gem ? state.gems >= it.cost : state.gold >= it.cost; }
@@ -260,6 +277,7 @@
   var deathModal = $("deathModal"), deathText = $("deathText");
   var reviveGoldBtn = $("reviveGold"), reviveAdBtn = $("reviveAd"), reviveBackBtn = $("reviveBack");
 
+  // state.level теперь означает номер этажа
   var state = { gold: 0, gems: 0, level: 1, power: 0, hp: 0, php: PMAX, weapon: 0, armor: 0 };
   var wCur = $("wCur"), buyW = $("buyW"), aCur = $("aCur"), buyA = $("buyA");
   var goldN = $("goldN"), gemN = $("gemN");
@@ -267,13 +285,19 @@
   var adBusy = false, adLeft = 0;
   var atkT = 0;
 
-  function maxHp(l) { return Math.round(10 * Math.pow(1.15, l - 1)); }
-  function reward(l) { return Math.floor(2 + l * 2); }
+  // Этажи 1-9 слизень, 10-19 мышь, 20-29 гоблин, 30-39 орк, 40-49 демон, 50 - снова слизень
+  function monIdx(l) {
+    if (l === undefined) l = state.level;
+    return Math.floor(l / 10) % MONSTERS.length;
+  }
+  function mon(l) { return MONSTERS[monIdx(l)]; }
+
+  function maxHp(l) { return mon(l).hp; }
+  function reward(l) { return mon(l).reward; }
   function dmg() { return 1 + state.power + WEAPONS[state.weapon].dmg; }
   function cost() { return Math.ceil(10 * Math.pow(1.12, state.power)); }
   function monDmg(l) {
-    var base = 2 * Math.pow(1.09, l - 1);
-    return Math.max(1, Math.round(base * (1 - ARMORS[state.armor].red)));
+    return Math.max(1, Math.round(mon(l).dmg * (1 - ARMORS[state.armor].red)));
   }
   function medCost() { return Math.ceil(5 + state.level * 1.2); }
   function reviveCost() { return Math.ceil(25 + state.level * 5); }
@@ -311,7 +335,7 @@
   function refreshUI() {
     goldN.textContent = state.gold;
     gemN.textContent = state.gems - gemPending;
-    lvlEl.textContent = "Этаж 1 · Враг " + state.level;
+    lvlEl.textContent = "Этаж " + state.level + " · " + mon().name;
     upBtn.textContent = "Улучшить удар: " + dmg() + " → " + (dmg() + 1) + " (" + cost() + " зол.)";
     upBtn.className = state.gold >= cost() ? "" : "off";
 
@@ -348,11 +372,11 @@
       buyA.className = "btn off";
     }
 
-    deathText.textContent = "Враг №" + state.level + " оказался сильнее.";
+    deathText.textContent = "Этаж " + state.level + ": " + mon().name + " оказался сильнее.";
     var rc = reviveCost();
     var target = Math.max(1, state.level - DEATH_ROLLBACK);
-    reviveGoldBtn.textContent = "Возродиться за " + rc + " зол. (враг №" + state.level + ")";
-    reviveBackBtn.textContent = "Бесплатно: вернуться к врагу №" + target;
+    reviveGoldBtn.textContent = "Возродиться за " + rc + " зол. (этаж " + state.level + ")";
+    reviveBackBtn.textContent = "Бесплатно: вернуться на этаж " + target;
     if (adBusy) {
       reviveAdBtn.textContent = "Реклама... " + adLeft + " с (заглушка)";
       reviveGoldBtn.className = "btn off";
@@ -366,9 +390,50 @@
     }
   }
   
-  // ---- Спрайты слизня 16x16 ----
-  var PAL = { "1": "#12301f", "2": "#4caf50", "3": "#a5e6a0", "4": "#ffffff", "5": "#14121f", "6": "#2e7d32" };
-  var ROWS_NORMAL = [
+  // ---- Спрайты монстров 16x16 ----
+  function build(rows, pal) {
+    var c = document.createElement("canvas");
+    c.width = 16; c.height = 16;
+    var g = c.getContext("2d");
+    for (var yy = 0; yy < 16; yy++) {
+      for (var xx = 0; xx < 16; xx++) {
+        var ch = rows[yy].charAt(xx);
+        if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(xx, yy, 1, 1); }
+      }
+    }
+    return c;
+  }
+  function whiteOf(src) {
+    var c = document.createElement("canvas");
+    c.width = 16; c.height = 16;
+    var g = c.getContext("2d");
+    g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = "source-in";
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, 16, 16);
+    return c;
+  }
+  // Левая половина строки (8 символов) отражается в правую
+  function mirror(h) { return h + h.split("").reverse().join(""); }
+
+  // rows - строки, sqRows - замены строк для прищура, half - строки заданы половинами
+  function makeSet(pal, rows, sqRows, half) {
+    function full(a) {
+      if (!half) return a;
+      var r = [];
+      for (var i = 0; i < a.length; i++) r.push(mirror(a[i]));
+      return r;
+    }
+    var sr = rows.slice();
+    for (var k in sqRows) sr[k] = sqRows[k];
+    var cn = build(full(rows), pal);
+    var cs = build(full(sr), pal);
+    return { n: cn, s: cs, nw: whiteOf(cn), sw: whiteOf(cs) };
+  }
+
+  // Слизень
+  var PAL_SLIME = { "1": "#12301f", "2": "#4caf50", "3": "#a5e6a0", "4": "#ffffff", "5": "#14121f", "6": "#2e7d32" };
+  var ROWS_SLIME = [
     "................",
     "................",
     "................",
@@ -386,51 +451,99 @@
     "..111111111111..",
     "................"
   ];
-  var ROWS_SQUINT = [
-    "................",
-    "................",
-    "................",
-    "......1111......",
-    "....11222211....",
-    "...1223222221...",
-    "..123322222221..",
-    "..122222222221..",
-    ".12222222222221.",
-    ".12222222222221.",
-    ".12555222555221.",
-    ".12222222222221.",
-    ".12222555522221.",
-    ".16666666666661.",
-    "..111111111111..",
-    "................"
+
+  // Летучая мышь (левая половина)
+  var PAL_BAT = { "1": "#1a1028", "2": "#7a4bb8", "3": "#a47be0", "5": "#14121f", "6": "#4a2a75", "7": "#ffffff", "8": "#ff4a4a" };
+  var ROWS_BAT = [
+    "........",
+    "........",
+    "........",
+    "........",
+    ".1...11.",
+    ".11.1221",
+    "16611222",
+    "16661222",
+    "16661282",
+    "16666172",
+    ".1666612",
+    "..161.12",
+    "...1..11",
+    "........",
+    "........",
+    "........"
   ];
 
-  function build(rows) {
-    var c = document.createElement("canvas");
-    c.width = 16; c.height = 16;
-    var g = c.getContext("2d");
-    for (var yy = 0; yy < 16; yy++) {
-      for (var xx = 0; xx < 16; xx++) {
-        var ch = rows[yy].charAt(xx);
-        if (PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(xx, yy, 1, 1); }
-      }
-    }
-    return c;
-  }
-  function whiteOf(src) {
-    var c = document.createElement("canvas");
-    c.width = 16; c.height = 16;
-    var g = c.getContext("2d");
-    g.drawImage(src, 0, 0);
-    g.globalCompositeOperation = "source-in";
-    g.fillStyle = "#ffffff";
-    g.fillRect(0, 0, 16, 16);
-    return c;
-  }
-  var sprN = build(ROWS_NORMAL);
-  var sprS = build(ROWS_SQUINT);
-  var sprNW = whiteOf(sprN);
-  var sprSW = whiteOf(sprS);
+  // Гоблин (левая половина)
+  var PAL_GOB = { "1": "#1a2410", "2": "#6aa84f", "3": "#9ad37a", "5": "#14121f", "6": "#8a5a2b", "7": "#5a3a1b", "8": "#ffe04a", "9": "#f3e9c4" };
+  var ROWS_GOB = [
+    "........",
+    "........",
+    "........",
+    "....1111",
+    "...12222",
+    "11.12255",
+    "12222852",
+    ".1112223",
+    "...12222",
+    "...12559",
+    "....1111",
+    "12266666",
+    "12266776",
+    "..166777",
+    "..122211",
+    "........"
+  ];
+
+  // Орк (левая половина)
+  var PAL_ORC = { "1": "#14200c", "2": "#4e7a3a", "3": "#78a860", "4": "#f4f0e0", "5": "#14121f", "6": "#6b6b7a", "7": "#45454f", "8": "#ff5a3a", "9": "#6a4a2a" };
+  var ROWS_ORC = [
+    "........",
+    "........",
+    "....1111",
+    "...16666",
+    "..166666",
+    "..177777",
+    ".1222255",
+    ".1222882",
+    ".1222222",
+    ".1224555",
+    "..122222",
+    "11666666",
+    "12667766",
+    "12669999",
+    "..122211",
+    "........"
+  ];
+
+  // Демон (левая половина)
+  var PAL_DEM = { "1": "#2a0a0a", "2": "#c0392b", "3": "#e8604a", "4": "#ffffff", "5": "#14121f", "6": "#7a1f1f", "7": "#e8d9a8", "8": "#ffd23a", "9": "#ff8a2a" };
+  var ROWS_DEM = [
+    "........",
+    "1.......",
+    "171.1111",
+    ".1711222",
+    ".1772222",
+    "..112222",
+    "..122255",
+    "..122882",
+    "..122222",
+    "..124555",
+    "...11111",
+    "66122222",
+    "66123222",
+    ".6122222",
+    "..122211",
+    "........"
+  ];
+
+  // Порядок совпадает с MONSTERS
+  var MON_SPR = [
+    makeSet(PAL_SLIME, ROWS_SLIME, { 9: ".12222222222221.", 10: ".12555222555221." }, false),
+    makeSet(PAL_BAT, ROWS_BAT, { 8: "16661252" }, true),
+    makeSet(PAL_GOB, ROWS_GOB, { 6: "12222552" }, true),
+    makeSet(PAL_ORC, ROWS_ORC, { 7: ".1222552" }, true),
+    makeSet(PAL_DEM, ROWS_DEM, { 7: "..122552" }, true)
+  ];
 
   // ---- Герой 16x24 ----
   var PALH = {
@@ -552,7 +665,7 @@
   var shakeT = 0;
   var squintT = 0;
   var scr = 0;
-  var lunge = 0;   // бросок слизня вперёд при ударе по игроку
+  var lunge = 0;   // бросок монстра вперёд при ударе по игроку
   var redT = 0;    // красная вспышка экрана
   var hstep = 0;   // шаг героя вперёд при ударе
   var hurt = 0;    // дрожь героя при ударе монстра
@@ -562,14 +675,14 @@
   var gemPending = 0;   // алмазы, которые ещё летят к счётчику
   var last = 0;
 
-  var GREENS = ["#4caf50", "#a5e6a0", "#2e7d32", "#4caf50"];
   var GOLDS = ["#f3d98b", "#ffe9a8", "#ffffff"];
 
   function spawnParts(n, big, gold) {
     var px = lay.px;
+    var greens = mon().cols;
     for (var i = 0; i < n; i++) {
       if (parts.length > 150) parts.shift();
-      var cols = (gold && i % 3 === 0) ? GOLDS : GREENS;
+      var cols = (gold && i % 3 === 0) ? GOLDS : greens;
       parts.push({
         x: lay.cx + (Math.random() - 0.5) * lay.size * 0.6,
         y: lay.groundY - lay.size * 0.5 + (Math.random() - 0.5) * lay.size * 0.5,
@@ -590,14 +703,16 @@
     });
   }
 
+  // Шанс монеты зависит от текущего монстра
   function rollCoin() {
+    var ch = mon().chance;
     var r = Math.random(), acc = 0;
     for (var i = 0; i < COIN_TYPES.length; i++) {
-      acc += COIN_TYPES[i].chance;
+      acc += ch[i];
       if (r < acc) return COIN_TYPES[i];
     }
     return COIN_TYPES[0];
-      }
+                                 }
   
   function iconX(id) {
     var ic = $(id).getBoundingClientRect(), cr = cv.getBoundingClientRect();
@@ -831,10 +946,14 @@
     last = t;
     layout();
 
+    var m = mon();
+    var ms = MON_SPR[monIdx()];
+    var iv = m.interval;
+
     // таймер удара монстра
     if (!paused()) {
       atkT += dtms;
-      if (atkT >= ATK_INTERVAL) {
+      if (atkT >= iv) {
         atkT = 0;
         monsterHit();
       }
@@ -842,14 +961,15 @@
     if (paused()) {
       ttxt.textContent = state.php <= 0 ? "-" : "Пауза";
     } else {
-      var rem = Math.max(0, (ATK_INTERVAL - atkT) / 1000);
+      var rem = Math.max(0, (iv - atkT) / 1000);
       ttxt.textContent = "Бьёт через " + rem.toFixed(1) + " с (-" + monDmg(state.level) + ")";
     }
-    tfill.style.width = (atkT / ATK_INTERVAL * 100) + "%";
-    if (!paused() && ATK_INTERVAL - atkT < 500) tfill.classList.add("warn");
+    tfill.style.width = Math.min(100, atkT / iv * 100) + "%";
+    if (!paused() && iv - atkT < 500) tfill.classList.add("warn");
     else tfill.classList.remove("warn");
 
-    var cx = lay.cx, groundY = lay.groundY, px = lay.px, size = lay.size;
+    var cx = lay.cx, groundY = lay.groundY, px = lay.px;
+    var size = lay.size * m.scale;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -894,6 +1014,7 @@
     ctx.fillRect(Math.round(hx - hw * 0.4), Math.round(groundY), Math.round(hw * 0.8), Math.round(hs * 1.5));
     ctx.drawImage(sprH, 0, 0, 16, 24, hX, hY, hw, hh);
 
+    // ---- Монстр ----
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(Math.round(cx - size * 0.4), Math.round(groundY), Math.round(size * 0.8), Math.round(px * 1.5));
 
@@ -905,10 +1026,10 @@
     var x = Math.round(cx - w / 2 + shakeX - lunge * px * 3);
     var y = Math.round(groundY - h + bob);
     var useSq = squintT > 0;
-    ctx.drawImage(useSq ? sprS : sprN, 0, 0, 16, 16, x, y, Math.round(w), Math.round(h));
+    ctx.drawImage(useSq ? ms.s : ms.n, 0, 0, 16, 16, x, y, Math.round(w), Math.round(h));
     if (flash > 0) {
       ctx.globalAlpha = Math.min(1, flash);
-      ctx.drawImage(useSq ? sprSW : sprNW, 0, 0, 16, 16, x, y, Math.round(w), Math.round(h));
+      ctx.drawImage(useSq ? ms.sw : ms.nw, 0, 0, 16, 16, x, y, Math.round(w), Math.round(h));
       ctx.globalAlpha = 1;
     }
 
