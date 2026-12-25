@@ -625,7 +625,7 @@ function load(){
 }
 
 /* Продолжение JavaScript — в части 2. */
-  /* ===== Игровой процесс ===== */
+ /* ===== Игровой процесс ===== */
 
 const runtime={
  started:false,paused:false,panel:null,
@@ -1342,7 +1342,7 @@ function updateSimulation(dt){
 }
 
 /* Продолжение — часть 3: отрисовка мира и существ. */
-  /* ===== Графика и процедурная анимация ===== */
+ /* ===== Графика и процедурная анимация ===== */
 
 const Renderer=(()=>{
  const canvas=$("world");
@@ -2021,690 +2021,1387 @@ const Renderer=(()=>{
 })();
 
 /* Продолжение — часть 4: окна, управление и настройки. */
-  /* ===== Интерфейс, окна и управление ===== */
+ /* ===== Часть 4/5: интерфейс, карта, настройки, управление ===== */
+/* Единственный AudioEngine находится в части 5. */
 
-const UI={
- inventorySlot:"all",
- shopSlot:"w"
+const UI = {
+ inventorySlot: "w",
+ shopSlot: "w",
+ mapSelection: 0,
+ mapCleanup: null
 };
 
-const SKILL_NAMES={
- strike:"Удар Фонаря",
- shield:"Световой щит",
- heal:"Исцеление"
-};
+/* ===== Оформление ===== */
 
-function uiButton(label,action,args={},disabled=false){
- const attrs=Object.entries(args).map(([key,value])=>
-  ` data-${key}="${escapeHTML(value)}"`
- ).join("");
- return `<button data-action="${escapeHTML(action)}"${attrs}${
-  disabled?" disabled":""
- }>${escapeHTML(label)}</button>`;
+const uiStyle = document.createElement("style");
+uiStyle.textContent = `
+#app{
+ width:100%;max-width:none;margin:0;border:0;
+ height:100vh;height:100dvh;
+ grid-template-rows:auto auto minmax(0,1fr) auto auto;
+}
+.window{width:min(920px,100%);max-height:94vh;max-height:94dvh}
+.window.mapWindow{width:min(1120px,100%)}
+.menuBox{max-height:94dvh;overflow:auto}
+.windowHead{
+ position:sticky;top:-20px;z-index:4;
+ padding:7px 0;background:#1c2b34;
+}
+.slotTabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.slotTabs button{font-size:12px;padding:8px 11px}
+.slotTabs button.selected{border-color:#eed29b;background:#43534b}
+.itemHeader{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.itemHeader h3{margin:0 0 5px}
+.itemIcon{
+ width:74px;height:78px;flex:0 0 74px;
+ display:grid;place-items:center;position:relative;
+ isolation:isolate;overflow:hidden;border-radius:13px;
+ border:1px solid var(--rarity);
+ background:radial-gradient(ellipse at 30% 15%,#ffffff20,#08151e);
+ box-shadow:inset 0 0 18px #0007;
+}
+.itemIcon svg{width:66px;height:72px;position:relative;z-index:1}
+.itemIcon.r1 svg{animation:lfGlow 4s ease-in-out infinite}
+.itemIcon.r2 svg{animation:lfGlow 3s ease-in-out infinite}
+.itemIcon.r3::before,.itemIcon.r4::before{
+ content:"";position:absolute;inset:-60%;
+ background:conic-gradient(transparent 50%,var(--rarity),transparent 80%);
+ opacity:.35;animation:lfOrbit 7s linear infinite;
+}
+.itemIcon.r4{box-shadow:0 0 16px #f2cb7c33}
+.itemIcon.r4 svg{animation:lfFloat 3s ease-in-out infinite}
+@keyframes lfGlow{50%{filter:drop-shadow(0 0 4px var(--rarity))}}
+@keyframes lfOrbit{to{transform:rotate(360deg)}}
+@keyframes lfFloat{50%{transform:translateY(-3px)}}
+.mapViewport{
+ position:relative;height:clamp(230px,48dvh,510px);
+ overflow:hidden;border:1px solid #71816e;border-radius:12px;
+ background:#142d32;touch-action:none;cursor:grab;
+}
+.mapViewport:active{cursor:grabbing}
+.mapViewport>svg{display:block;width:100%;height:100%;user-select:none}
+.mapControls{
+ position:absolute;right:8px;top:8px;display:flex;gap:5px;
+}
+.mapControls button{padding:6px 10px;background:#182c34ed}
+.mapNode{cursor:pointer}
+.mapNode:focus{outline:none}
+.mapNode:focus circle{stroke:white;stroke-width:5}
+.mapInfo{margin-top:12px}
+.statGrid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
+ gap:8px;margin:12px 0;
+}
+.statCell{
+ padding:9px;border:1px solid #ffffff15;
+ border-radius:8px;background:#08141b55;
+}
+.statCell b{color:#eed29b}
+.logEntry{padding:9px 0;border-bottom:1px solid #ffffff12;font-size:12px}
+body.reduceMotion *,body.reduceMotion *::before,body.reduceMotion *::after{
+ animation:none!important;transition:none!important;
+ scroll-behavior:auto!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .itemIcon,.itemIcon *,.itemIcon::before{animation:none!important}
+}
+@media(max-width:540px){
+ header{padding-inline:9px;gap:6px}
+ header button{font-size:11px;padding:7px 8px}
+ #resources{gap:5px 9px;font-size:11px}
+ #statusArea{padding-inline:10px}
+ #phaseText{max-width:55%;text-align:right}
+ nav{gap:4px;padding-inline:7px}
+ nav button{font-size:10px;padding:9px 5px}
+ #actionBar{gap:5px;padding-inline:8px}
+ #actionBar button{font-size:11px;padding:8px 5px}
+ .windowHead{top:-15px}
+}
+@media(max-height:550px){
+ .mapViewport{height:43dvh;min-height:150px}
+ nav button{padding-block:5px}
+}
+`;
+document.head.appendChild(uiStyle);
+
+/* ===== DOM ===== */
+
+function el(tag, parent, text, className = "") {
+ const node = document.createElement(tag);
+ if (text !== undefined && text !== null) node.textContent = String(text);
+ if (className) node.className = className;
+ if (parent) parent.appendChild(node);
+ return node;
 }
 
-function uiCard(title,body,extraClass=""){
- return `<article class="card ${extraClass}">
-  <h3>${escapeHTML(title)}</h3>${body}
- </article>`;
+function button(parent, label, action, disabled = false) {
+ const node = el("button", parent, label);
+ node.type = "button";
+ node.disabled = disabled;
+ node.addEventListener("click", action);
+ return node;
 }
 
-function uiSelect(id,options,value){
- return `<select id="${id}">${options.map(([key,label])=>
-  `<option value="${escapeHTML(key)}"${
-   String(key)===String(value)?" selected":""
-  }>${escapeHTML(label)}</option>`
- ).join("")}</select>`;
+function paragraph(parent, text, className = "") {
+ return el("p", parent, text, className);
 }
 
-function updateUI(){
- const s=stats();
- const home=runtime.mode==="home";
- const e=runtime.enemy;
- const fighting=!home&&e&&!e.dead;
- const blocked=!runtime.started||runtime.paused||!!runtime.panel;
+function card(parent, title) {
+ const node = el("article", parent, undefined, "card");
+ if (title) el("h3", node, title);
+ return node;
+}
 
- $("resources").innerHTML=
-  `<span>Золото <b>${number(state.gold)}</b></span>`+
-  `<span>Кристаллы <b>${number(state.gems)}</b></span>`+
-  `<span>Материалы <b>${number(state.materials)}</b></span>`+
-  `<span>Уровень <b>${number(state.level)}</b></span>`;
+function cleanupMap() {
+ if (UI.mapCleanup) {
+  UI.mapCleanup();
+  UI.mapCleanup = null;
+ }
+}
 
- $("locationTitle").textContent=home?
-  "Убежище":REGIONS[state.region].name;
+function persistSettings() {
+ document.body.classList.toggle("reduceMotion", settings.reducedMotion);
+ write(SETTINGS_KEY, settings);
+ AudioEngine.applySettings();
+}
 
- $("phaseText").textContent=runtime.paused?"Пауза":
-  runtime.panel?"Открыто окно":
-  home?"У огня восстанавливаются силы":
-  "Волна "+number(state.waves[state.region]+1);
+/* ===== Главный интерфейс ===== */
 
- $("healthFill").style.width=
-  clamp(state.hp/s.hp*100,0,100)+"%";
- $("healthText").textContent=
-  `Здоровье: ${number(Math.ceil(state.hp))} / ${number(s.hp)}`+
-  (runtime.shield>0?` · Щит: ${number(runtime.shield)}`:"")+
-  (runtime.poison>0?" · Отравление":"");
+function updateUI() {
+ document.body.classList.toggle("reduceMotion", settings.reducedMotion);
 
- $("xpFill").style.width=
-  clamp(state.xp/xpNeeded()*100,0,100)+"%";
+ const resources = $("resources");
+ resources.replaceChildren();
 
- visible("enemyBar",!home);
- $("enemyFill").style.width=e?
-  clamp(e.hp/e.maxHp*100,0,100)+"%":"0%";
- $("enemyText").textContent=e?
-  `${e.name} · ${number(e.hp)} / ${number(e.maxHp)}`:
-  "Впереди слышны шаги…";
+ for (const [name, value] of [
+  ["Золото", state.gold],
+  ["Кристаллы", state.gems],
+  ["Материалы", state.materials],
+  ["Уровень", state.level]
+ ]) {
+  const span = el("span", resources);
+  span.append(document.createTextNode(name + ": "));
+  el("b", span, number(value));
+ }
 
- $("sceneCaption").textContent=home?
-  "Жители продолжают свои дела. Отдыхайте, улучшайте убежище и готовьтесь к вылазке.":
-  fighting&&e.windup>0?
-   e.pending==="heavy"?
-    "Противник готовит мощный удар — используйте защиту.":
-   e.pending==="poison"?
-    "Ядовитый выпад — защита предотвратит отравление.":
-    "Противник готовится атаковать.":
-  "Герой атакует автоматически. Умение: Q. Защита: E.";
+ const home = runtime.mode === "home";
+ const enemy = runtime.enemy;
+ const health = maxHealth();
 
- $("mainAction").textContent=home?
-  "Отправиться в вылазку":"Вернуться в убежище";
- $("mainAction").disabled=blocked;
+ $("locationTitle").textContent = home ?
+  "Убежище" : REGIONS[state.region].name;
 
- $("skillBtn").textContent=SKILL_NAMES[state.skill]+
-  (runtime.skillCooldown>0?
-   ` · ${Math.ceil(runtime.skillCooldown)} с`:" · Q");
- $("skillBtn").disabled=blocked||!fighting||
-  runtime.skillCooldown>0;
+ $("phaseText").textContent = runtime.paused ? "Пауза" :
+  !runtime.started ? "Огонь ждёт своего хранителя" :
+  runtime.event ? "Событие на дороге" :
+  runtime.panel ? "Игра приостановлена: открыто окно" :
+  home ? "Восстановление у Фонаря" :
+  "Рубеж " + (state.waves[state.region] + 1);
 
- $("guardBtn").textContent=runtime.guarding>0?
-  "Защита действует":
-  runtime.guardCooldown>0?
-   `Защита · ${Math.ceil(runtime.guardCooldown)} с`:
-   "Защита · E";
- $("guardBtn").disabled=blocked||!fighting||
-  runtime.guardCooldown>0;
+ $("healthFill").style.width =
+  clamp(state.hp / health * 100, 0, 100) + "%";
 
- $("pauseBtn").textContent=runtime.paused?"Продолжить":"Пауза";
- $("pauseBtn").disabled=!runtime.started;
+ $("healthText").textContent =
+  "Здоровье: " + number(state.hp) + " / " + number(health) +
+  (runtime.shield > 0 ? " · Щит: " + number(runtime.shield) : "") +
+  (runtime.poison > 0 ? " · Отравление" : "");
 
- document.querySelectorAll("nav [data-page]").forEach(button=>{
-  button.classList.toggle("active",
-   button.dataset.page===runtime.panel);
+ visible("enemyBar", !home && !!enemy);
+
+ if (enemy) {
+  $("enemyFill").style.width =
+   clamp(enemy.hp / enemy.maxHp * 100, 0, 100) + "%";
+  $("enemyText").textContent =
+   enemy.name + " · " + number(enemy.hp) + " / " + number(enemy.maxHp);
+ }
+
+ $("xpFill").style.width =
+  clamp(state.xp / xpNeeded() * 100, 0, 100) + "%";
+
+ $("sceneCaption").textContent = home ?
+  "У Фонаря здоровье восстанавливается. Развивайте убежище и готовьтесь к дороге." :
+  REGIONS[state.region].subtitle +
+  " · Автобой. Используйте умение и защиту перед опасными атаками.";
+
+ $("pauseBtn").textContent = runtime.paused ? "Продолжить" : "Пауза";
+ $("pauseBtn").disabled = !runtime.started;
+ $("pauseBtn").setAttribute(
+  "aria-label", runtime.paused ? "Продолжить игру" : "Приостановить игру"
+ );
+
+ $("mainAction").textContent = home ?
+  "Отправиться в вылазку" : "Вернуться в убежище";
+ $("mainAction").disabled =
+  !runtime.started || !!runtime.panel || runtime.paused;
+
+ const skillNames = {
+  strike: "Световой удар",
+  shield: "Световой щит",
+  heal: "Исцеление"
+ };
+
+ $("skillBtn").textContent = skillNames[state.skill] +
+  (runtime.skillCooldown > 0 ?
+   " · " + Math.ceil(runtime.skillCooldown) + " с" : "");
+
+ $("guardBtn").textContent = runtime.guarding > 0 ? "Защита активна" :
+  runtime.guardCooldown > 0 ?
+   "Защита · " + Math.ceil(runtime.guardCooldown) + " с" : "Защита";
+
+ const blocked = !runtime.started || home || runtime.paused ||
+  !!runtime.panel || !enemy || enemy.dead;
+
+ $("skillBtn").disabled = blocked || runtime.skillCooldown > 0;
+ $("guardBtn").disabled = blocked || runtime.guardCooldown > 0;
+
+ document.querySelectorAll("[data-page]").forEach(node => {
+  node.disabled = !runtime.started || !!runtime.event;
+  node.classList.toggle("active", node.dataset.page === runtime.panel);
  });
 }
 
-function renderHome(){
- const buildings=BUILDINGS.map(b=>{
-  const level=state.buildings[b.id];
-  const cost=buildingCost(b.id);
-  return uiCard(b.name,`
-   <p>${escapeHTML(b.description)}</p>
-   <p>Уровень: <strong>${level} / 20</strong></p>
-   <p>${level>=20?"Достигнут предел.":costText(cost)}</p>
-   ${uiButton(level?"Улучшить":"Восстановить","building",
-    {id:b.id},level>=20||!canPay(cost))}
-  `);
- }).join("");
+/* ===== Окна ===== */
 
- const s=stats();
- return `
-  <p class="muted">
-   В убежище здоровье восстанавливается на 3,5% в секунду.
-   В открытом окне игровое время остановлено.
-  </p>
-  <div class="row">
-   ${uiButton("Лавка путника","page",{id:"shop"})}
-   ${uiButton("Журнал","page",{id:"journal"})}
-  </div>
-  <div class="grid">${buildings}</div>
-  <hr>
-  <h3>Герой</h3>
-  <p>${escapeHTML(formatStats({
-   dmg:s.dmg,hp:s.hp,red:s.red,crit:s.crit,
-   speed:s.speed,dodge:s.dodge
-  }))}</p>
-  <p class="muted">
-   Базовый множитель критического удара: ${s.cm}.
-   Убито противников: ${number(state.kills)}.
-  </p>
-  ${runtime.mode==="battle"?
-   uiButton("Вернуться к огню","return"): ""}
- `;
-}
-
-function renderMap(){
- return `<div class="grid">${REGIONS.map((r,index)=>{
-  const unlocked=index===0||state.bosses[0];
-  return uiCard(r.name,`
-   <p>${escapeHTML(r.subtitle)}</p>
-   <p>${escapeHTML(r.description)}</p>
-   <p>Пройдено волн: ${number(state.waves[index])}</p>
-   <p>${state.bosses[index]?
-    "Страж этой территории уже побеждён.":
-    "Каждый десятый противник — страж территории."}</p>
-   ${!unlocked?
-    '<p class="bad">Победите Смотрителя пепла.</p>':""}
-   ${uiButton("Начать вылазку","expedition",
-    {region:index},!unlocked)}
-  `);
- }).join("")}</div>
- <p class="muted">
-  Новая вылазка начинает текущую волну заново.
-  Сила противников растёт с числом пройденных волн.
-  При поражении добыча сохраняется.
- </p>`;
-}
-
-function renderInventory(){
- const items=state.inventory
-  .filter(i=>UI.inventorySlot==="all"||i.slot===UI.inventorySlot)
-  .slice()
-  .sort((a,b)=>
-   Number(isEquipped(b))-Number(isEquipped(a))||
-   definition(b).r-definition(a).r||
-   b.upgrade-a.upgrade||a.uid-b.uid
-  );
-
- const cards=items.map(item=>{
-  const d=definition(item);
-  const worn=isEquipped(item);
-  const cost=itemUpgradeCost(item);
-  const limit=Math.min(40,state.buildings.forge*2);
-  const canUpgrade=state.buildings.forge>0&&
-   item.upgrade<limit&&canPay(cost);
-
-  return uiCard(itemName(item),`
-   <p style="color:${COLORS[d.r]}">
-    ${RARITIES[d.r]} · ${SLOT_NAMES[item.slot]}
-    ${worn?" · Надето":""}
-    ${item.locked?" · Защищено от разбора":""}
-   </p>
-   <p>${escapeHTML(formatStats(itemStats(item)))}</p>
-   <p>Закалка: ${costText(cost)}.
-    Предел кузницы: +${limit}.</p>
-   ${uiButton(worn?"Надето":"Надеть","equip",
-    {uid:item.uid},worn)}
-   ${uiButton("Закалить","upgrade-item",
-    {uid:item.uid},!canUpgrade)}
-   ${uiButton(item.locked?"Снять защиту":"Защитить",
-    "lock",{uid:item.uid})}
-   ${uiButton("Разобрать: +"+salvageValue(item)+" мат.",
-    "salvage",{uid:item.uid},worn||item.locked)}
-  `,worn?"equipped":"");
- }).join("");
-
- return `
-  <div class="row spread">
-   <label>Тип предмета:
-    ${uiSelect("inventoryFilter",
-     [["all","Все"],...SLOT_IDS.map(s=>[s,SLOT_NAMES[s]])],
-     UI.inventorySlot)}
-   </label>
-   <span class="pill">${state.inventory.length} / 500</span>
-  </div>
-  <div class="row">
-   ${uiButton("Разобрать обычные и необычные","salvage-all")}
-   ${uiButton("Открыть лавку","page",{id:"shop"})}
-  </div>
-  <label class="setting">Авторазбор новой добычи:
-   ${uiSelect("autoSalvage",[
-    [-1,"Выключен"],[0,"Обычное"],
-    [1,"Обычное и необычное"],[2,"До редкого включительно"]
-   ],state.autoSalvage)}
-  </label>
-  <p class="muted">
-   Авторазбор применяется только к новой добыче.
-   При полном инвентаре любая новая добыча превращается
-   в материалы. Купленные предметы автоматически не надеваются.
-  </p>
-  <div class="grid">${cards||'<p class="muted">Предметов пока нет.</p>'}</div>
- `;
-}
-
-function renderShop(){
- const slot=UI.shopSlot;
- return `
-  <div class="row">
-   <label>Раздел:
-    ${uiSelect("shopFilter",
-     SLOT_IDS.map(s=>[s,SLOT_NAMES[s]]),slot)}
-   </label>
-   ${uiButton("Снаряжение","page",{id:"inventory"})}
-  </div>
-  ${!state.buildings.shop?
-   '<p class="bad">Восстановите лавку в разделе «Убежище».</p>':""}
-  <div class="grid">${CATALOG[slot].map((d,index)=>{
-   const cost=shopPrice(slot,index);
-   return uiCard(d.name,`
-    <p style="color:${COLORS[d.r]}">${RARITIES[d.r]}</p>
-    <p>${escapeHTML(formatStats(d.stats))}</p>
-    <p>${costText(cost)}</p>
-    ${uiButton("Купить","buy",{slot,index},
-     !state.buildings.shop||!canPay(cost)||
-     state.inventory.length>=500)}
-   `);
-  }).join("")}</div>
- `;
-}
-
-function renderTraining(){
- const trainings=TRAINING.map(t=>{
-  const level=t.id==="power"?state.power:state.train[t.id];
-  const cost={gold:trainingCost(t.id)};
-  return uiCard(t.name,`
-   <p>${escapeHTML(t.description)}</p>
-   <p>Ранг: ${level} / ${t.cap}</p>
-   <p>${costText(cost)}</p>
-   ${uiButton("Тренироваться","train",{id:t.id},
-    !state.buildings.yard||level>=t.cap||!canPay(cost))}
-  `);
- }).join("");
-
- const talents=TALENTS.map(t=>uiCard(t.name,`
-  <p>${escapeHTML(t.description)}</p>
-  <p>Ранг: ${state.talents[t.id]} / 20</p>
-  ${uiButton("Вложить очко","talent",{id:t.id},
-   !talentAvailable()||state.talents[t.id]>=20)}
- `)).join("");
-
- return `
-  ${!state.buildings.yard?
-   '<p class="bad">Сначала восстановите тренировочный двор.</p>':""}
-  <div class="grid">${trainings}</div>
-  <hr>
-  <h3>Таланты</h3>
-  <p>Свободных очков: <strong>${talentAvailable()}</strong>.
-   Новое очко выдаётся за каждые два уровня героя.</p>
-  <div class="grid">${talents}</div>
-  <p class="muted">Сброс талантов стоит
-   ${number(50+state.level*10)} золота.</p>
-  ${uiButton("Сбросить таланты","reset-talents")}
-  <hr>
-  <h3>Активное умение</h3>
-  <label>
-   ${uiSelect("skillChoice",[
-    ["strike","Удар Фонаря — усиленная атака"],
-    ["shield","Световой щит — поглощение урона"],
-    ["heal","Исцеление — здоровье и снятие яда"]
-   ],state.skill)}
-  </label>
-  <p class="muted">
-   Смена умения не сбрасывает текущую перезарядку.
-   Ручная защита снижает урон прямой атаки на 75%
-   на 1,4 секунды и перезаряжается 5 секунд.
-  </p>
- `;
-}
-
-function renderQuests(){
- return `<div class="grid">${QUESTS.map(q=>{
-  const claimed=state.quests[q.id]===true;
-  const progress=Math.min(q.goal,q.progress());
-  return uiCard(q.name,`
-   <p>${escapeHTML(q.text)}</p>
-   <p>${number(progress)} / ${number(q.goal)}</p>
-   <p>Награда: ${costText(q.reward)}</p>
-   ${uiButton(claimed?"Награда получена":"Получить награду",
-    "quest",{id:q.id},claimed||progress<q.goal)}
-  `,claimed?"equipped":"");
- }).join("")}</div>`;
-}
-
-function renderJournal(){
- return `
-  <p class="muted">
-   Побед: ${number(state.kills)} ·
-   Элитных противников: ${number(state.elites)} ·
-   Боссов: ${number(state.bossKills)}
-  </p>
-  ${state.legacyFloor>1?
-   `<p class="muted">Старый рубеж: этаж ${number(state.legacyFloor)}.</p>`:""}
-  ${state.log.map(entry=>uiCard(
-   new Date(entry.time).toLocaleString("ru-RU"),
-   `<p>${escapeHTML(entry.text)}</p>`
-  )).join("")||'<p class="muted">Пока здесь тихо.</p>'}
- `;
-}
-
-function renderEvent(){
- const events={
-  cart:{
-   title:"Брошенная повозка",
-   text:"У обочины стоит сломанная повозка. Рядом есть место для привала.",
-   options:[["search","Обыскать повозку"],["rest","Отдохнуть: +12% здоровья"]]
-  },
-  traveler:{
-   title:"Раненый путник",
-   text:"Путник просит помочь с припасами. Взамен он предлагает полезные материалы.",
-   options:[["help","Помочь за 15 золота"],["leave","Указать дорогу к убежищу"]]
-  },
-  cache:{
-   title:"Забытый тайник",
-   text:"За старой кладкой виден сундук. На крышке натянута тонкая проволока.",
-   options:[["risk","Рискнуть и открыть"],["safe","Забрать безопасные материалы"]]
-  }
- };
- const event=events[runtime.event];
- if(!event)return '<p>Событие завершено.</p>';
- return uiCard(event.title,`
-  <p>${escapeHTML(event.text)}</p>
-  ${event.options.map(([choice,label])=>
-   uiButton(label,"event",{choice},
-    choice==="help"&&state.gold<15)
-  ).join("")}
- `);
-}
-
-function renderSettings(){
- const slider=(id,label,value)=>`
-  <label class="setting">${label}:
-   <output id="${id}Value">${value}%</output>
-   <input id="${id}" type="range" min="0" max="100"
-    value="${value}" data-setting="${id}">
-  </label>`;
- const checkbox=(id,label)=>`
-  <label class="setting">
-   <input type="checkbox" data-setting="${id}"
-    ${settings[id]?"checked":""}> ${label}
-  </label>`;
-
- return `
-  ${slider("volume","Общая громкость",settings.volume)}
-  ${slider("music","Музыка",settings.music)}
-  ${slider("effects","Звуковые эффекты",settings.effects)}
-  ${checkbox("mute","Выключить звук")}
-  <hr>
-  <label class="setting">Частицы:
-   ${uiSelect("particleChoice",[
-    ["off","Выключены"],["low","Мало"],
-    ["medium","Средне"],["high","Много"]
-   ],settings.particles)}
-  </label>
-  <label class="setting">Ограничение частоты кадров:
-   ${uiSelect("fpsChoice",[
-    [30,"30 кадров/с"],[60,"60 кадров/с"],[0,"Без ограничения"]
-   ],settings.fps)}
-  </label>
-  ${checkbox("shake","Встряска камеры")}
-  ${checkbox("reducedMotion","Уменьшить движение")}
-  <hr>
-  <h3>Сохранение</h3>
-  <p class="muted">
-   Прогресс хранится в этом браузере. Экспортируйте его
-   перед очисткой данных или переносом игры.
-   Импорт заменяет текущий прогресс после подтверждения.
-  </p>
-  ${!savingAllowed?
-   '<p class="bad">Автозапись отключена: существующее сохранение не прочитано.</p>':""}
-  <div class="row">
-   ${uiButton("Экспорт прогресса","export")}
-   ${uiButton("Импорт прогресса","import")}
-   ${uiButton("Сохранить сейчас","save",{},!savingAllowed)}
-  </div>
-  <hr>
-  <p class="muted">
-   Q — умение · E — защита · P — пауза · Esc — закрыть окно.
-   При скрытии вкладки игра останавливается.
-  </p>
- `;
-}
-
-const PANEL_PAGES={
- home:{title:"Убежище",render:renderHome},
- map:{title:"Карта дорог",render:renderMap},
- inventory:{title:"Снаряжение",render:renderInventory},
- shop:{title:"Лавка путника",render:renderShop},
- training:{title:"Развитие героя",render:renderTraining},
- quests:{title:"Поручения",render:renderQuests},
- journal:{title:"Журнал",render:renderJournal},
- event:{title:"На дороге",render:renderEvent},
- settings:{title:"Настройки",render:renderSettings}
+const PANEL_TITLES = {
+ home: "Убежище",
+ map: "Карта земель",
+ expedition: "Выбор вылазки",
+ inventory: "Снаряжение",
+ shop: "Лавка путника",
+ training: "Тренировки и таланты",
+ quests: "Поручения",
+ settings: "Настройки",
+ journal: "Журнал",
+ event: "На дороге"
 };
 
-function openPanel(page){
- if(!Object.hasOwn(PANEL_PAGES,page))return;
- if(!runtime.started&&page!=="settings")return;
- // Событие сначала нужно завершить, выбрав действие.
- if(runtime.event&&page!=="event")return;
+function openPanel(page) {
+ if (!Object.prototype.hasOwnProperty.call(PANEL_TITLES, page)) return;
+ if (!runtime.started && page !== "settings") return;
+ if (runtime.event && page !== "event" && page !== "settings") return;
 
- if(!runtime.panel){
-  runtime.focusBeforePanel=document.activeElement;
- }
- runtime.panel=page;
- visible("panel",true);
+ if (!runtime.panel) runtime.focusBeforePanel = document.activeElement;
+ runtime.panel = page;
+ visible("panel", true);
  refreshPanel();
- $("panel").querySelector(".window").scrollTop=0;
- $("closePanel").focus();
+
+ const focusTarget = $("closePanel").disabled ?
+  $("panelBody").querySelector("button:not(:disabled)") : $("closePanel");
+ if (focusTarget) focusTarget.focus();
 }
 
-function closePanel(){
- if(runtime.panel==="event"&&runtime.event){
-  toast("Сначала выберите действие в событии.");
+function closePanel() {
+ if (runtime.event) {
+  runtime.panel = "event";
+  refreshPanel();
+  const first = $("panelBody").querySelector("button:not(:disabled)");
+  if (first) first.focus();
   return;
  }
- runtime.panel=null;
- visible("panel",false);
- const previous=runtime.focusBeforePanel;
- runtime.focusBeforePanel=null;
- if(previous&&previous.isConnected)previous.focus();
+
+ cleanupMap();
+ runtime.panel = null;
+ visible("panel", false);
+ document.querySelector("#panel .window").classList.remove("mapWindow");
+
+ const previous = runtime.focusBeforePanel;
+ runtime.focusBeforePanel = null;
+ if (previous && previous.isConnected && !previous.disabled) previous.focus();
  updateUI();
 }
 
-function refreshPanel(){
- const page=PANEL_PAGES[runtime.panel];
- if(!page){updateUI();return}
- const windowElement=$("panel").querySelector(".window");
- const scroll=windowElement.scrollTop;
- $("panelTitle").textContent=page.title;
- $("panelBody").innerHTML=page.render();
- $("closePanel").disabled=
-  runtime.panel==="event"&&!!runtime.event;
- windowElement.scrollTop=scroll;
+function refreshPanel() {
+ updateUI();
+ if (!runtime.panel) return;
+
+ cleanupMap();
+
+ const page = runtime.panel;
+ $("panelTitle").textContent = PANEL_TITLES[page];
+ $("panelBody").replaceChildren();
+ $("closePanel").disabled = page === "event" && !!runtime.event;
+
+ document.querySelector("#panel .window").classList.toggle(
+  "mapWindow", page === "map" || page === "expedition"
+ );
+
+ const renderers = {
+  home: renderHome,
+  map: renderMap,
+  expedition: renderMap,
+  inventory: renderInventory,
+  shop: renderShop,
+  training: renderTraining,
+  quests: renderQuests,
+  settings: renderSettings,
+  journal: renderJournal,
+  event: renderEvent
+ };
+
+ renderers[page]($("panelBody"));
+}
+
+function togglePause() {
+ if (!runtime.started) return;
+ runtime.paused = !runtime.paused;
  updateUI();
 }
 
-function persistSettings(){
- write(SETTINGS_KEY,settings);
- if(typeof AudioEngine!=="undefined"&&AudioEngine.applySettings){
-  AudioEngine.applySettings();
- }
-}
+/* ===== Иконки снаряжения ===== */
 
-$("panelBody").addEventListener("click",event=>{
- const button=event.target.closest("button[data-action]");
- if(!button||button.disabled)return;
- const d=button.dataset;
- const uid=Number(d.uid);
+let itemIconId = 0;
 
- switch(d.action){
-  case "page":
-   openPanel(d.id);
-   break;
-  case "building":
-   upgradeBuilding(d.id);
-   break;
-  case "expedition":
-   startExpedition(Number(d.region));
-   break;
-  case "return":
-   returnHome();
-   closePanel();
-   break;
-  case "equip":
-   equipItem(uid);
-   break;
-  case "upgrade-item":
-   upgradeItem(uid);
-   break;
-  case "lock":
-   toggleLock(uid);
-   break;
-  case "salvage":
-   salvageItem(uid);
-   break;
-  case "salvage-all":
-   salvageAll();
-   break;
-  case "buy":
-   buyItem(d.slot,Number(d.index));
-   break;
-  case "train":
-   train(d.id);
-   break;
-  case "talent":
-   learnTalent(d.id);
-   break;
-  case "reset-talents":
-   if(confirm("Сбросить таланты за "+
-    number(50+state.level*10)+" золота?")){
-    resetTalents();
-   }
-   break;
-  case "quest":
-   claimQuest(d.id);
-   break;
-  case "event":
-   resolveEvent(d.choice);
-   break;
-  case "export":
-   exportProgress();
-   break;
-  case "import":
-   $("importFile").click();
-   break;
-  case "save":
-   if(save())toast("Прогресс сохранён.");
-   break;
- }
-});
+function itemSVG(slot, index) {
+ const def = CATALOG[slot][index];
+ const r = def.r;
+ const alt = def.variant === 1;
+ const color = COLORS[r];
+ const id = "lfMetal" + (++itemIconId);
+ let shape = "";
 
-$("panelBody").addEventListener("change",event=>{
- const target=event.target;
-
- switch(target.id){
-  case "inventoryFilter":
-   UI.inventorySlot=target.value;
-   refreshPanel();
-   return;
-  case "shopFilter":
-   UI.shopSlot=target.value;
-   refreshPanel();
-   return;
-  case "autoSalvage":
-   state.autoSalvage=Number(target.value);
-   save();
-   return;
-  case "skillChoice":
-   state.skill=target.value;
-   save();
-   updateUI();
-   return;
-  case "particleChoice":
-   settings.particles=target.value;
-   if(settings.particles==="off")runtime.particles.length=0;
-   persistSettings();
-   return;
-  case "fpsChoice":
-   settings.fps=Number(target.value);
-   persistSettings();
-   return;
- }
-
- const key=target.dataset.setting;
- if(["mute","shake","reducedMotion"].includes(key)){
-  settings[key]=target.checked;
-  if(key==="reducedMotion"&&target.checked){
-   runtime.shake=0;
+ if (slot === "w") {
+  if (!alt) {
+   const tip = 19 - r * 4;
+   shape = `
+    <path d="M35 54V${tip + 10}L40 ${tip}L45 ${tip + 10}V54Z"
+     fill="url(#${id})"/>
+    <path d="M40 ${tip + 7}V52" stroke="#eee8cf"/>
+    <path d="M${26-r} 56Q40 ${50-r} ${54+r} 56"
+     fill="none" stroke="${color}" stroke-width="4"/>
+    <path d="M40 58V73" stroke="#806049" stroke-width="7"/>
+    <circle cx="40" cy="76" r="4" fill="${color}"/>`;
+  } else {
+   const weapons = [
+    `<path d="M39 10V76" stroke="#866448" stroke-width="6"/>
+     <path d="M40 14Q13 8 12 34Q28 41 40 29Z"
+      fill="url(#${id})"/>`,
+    `<path d="M40 25V78" stroke="#866448" stroke-width="5"/>
+     <path d="M40 1L50 23L40 37L30 23Z" fill="url(#${id})"/>`,
+    `<path d="M37 56Q27 29 52 2Q44 26 48 48Z"
+      fill="url(#${id})"/>
+     <path d="M28 56Q42 63 55 54" fill="none"
+      stroke="${color}" stroke-width="4"/>
+     <path d="M40 60L45 77" stroke="#806049" stroke-width="7"/>`,
+    `<path d="M40 7V78" stroke="#73536e" stroke-width="6"/>
+     <path d="M40 17Q17 0 8 23L14 45L40 29
+      L66 45L72 23Q63 0 40 17Z" fill="url(#${id})"/>
+     <circle cx="40" cy="24" r="6" fill="${color}"/>`,
+    `<path d="M37 55Q27 33 40 1Q55 23 45 55Z"
+      fill="url(#${id})"/>
+     <path d="M37 42Q19 31 21 14L38 29
+      M44 42Q62 31 60 14L43 29"
+      fill="none" stroke="${color}" stroke-width="4"/>
+     <path d="M25 57Q40 49 55 57" fill="none"
+      stroke="${color}" stroke-width="5"/>
+     <path d="M40 60V77" stroke="#8c513d" stroke-width="7"/>`
+   ];
+   shape = weapons[r];
   }
-  persistSettings();
+ } else if (slot === "h") {
+  shape = alt ?
+   `<path d="M12 66Q9 15 40 7Q71 15 68 66L53 59
+     Q61 30 40 23Q19 30 27 59Z" fill="${color}"/>
+    <path d="M26 34Q40 25 54 34L50 60L40 70L30 60Z"
+     fill="url(#${id})"/>
+    <path d="M29 43L36 45M44 45L51 43"
+     stroke="#15232b" stroke-width="4"/>` :
+   `<path d="M16 63V34Q18 9 40 9Q62 9 64 34V63
+     L52 70V42H28V70Z" fill="url(#${id})"/>
+    <path d="M40 13V38M22 37H58" fill="none"
+     stroke="${color}" stroke-width="3"/>
+    <path d="M29 47H35M45 47H51"
+     stroke="#15232b" stroke-width="4"/>`;
+
+  if (r >= 2) shape += `
+   <path d="M18 27L8 ${19-r*3}L17 45
+    M62 27L72 ${19-r*3}L63 45" fill="none"
+    stroke="${color}" stroke-width="4"/>`;
+  if (r === 4) shape += `
+   <path d="M32 14L40 1L48 14L40 23Z" fill="${color}"/>`;
+ } else if (slot === "c") {
+  shape = `
+   <path d="M25 14L33 10Q40 22 47 10L55 14L73 29
+    L63 44L57 38L60 70Q40 78 20 70L23 38L17 44L7 29Z"
+    fill="url(#${id})"/>
+   <path d="M33 13Q40 28 47 13M40 26V66"
+    fill="none" stroke="${color}" stroke-width="2"/>`;
+
+  if (alt) shape += `
+   <path d="M25 18L33 27L35 71L22 65Z
+    M55 18L47 27L45 71L58 65Z" fill="${color}" opacity=".6"/>
+   <path d="M28 38Q40 ${49+r} 52 38" fill="none"
+    stroke="${color}" stroke-width="4"/>`;
+  else {
+   for (let n = 0; n <= r; n++) shape += `
+    <path d="M26 ${32+n*7}Q40 ${38+n*7} 54 ${32+n*7}"
+     fill="none" stroke="${color}" stroke-width="2"/>`;
+  }
+ } else if (slot === "l") {
+  shape = `
+   <path d="M23 11H57L62 71L45 75L40 39L35 75L18 71Z"
+    fill="url(#${id})"/>
+   <path d="M23 17H57" stroke="#665140" stroke-width="6"/>
+   <rect x="36" y="13" width="8" height="8" fill="${color}"/>`;
+
+  for (let n = 0; n <= r; n++) shape += `
+   <path d="M24 ${29+n*8}L34 ${31+n*8}
+    M46 ${31+n*8}L56 ${29+n*8}"
+    stroke="${color}" stroke-width="${alt ? 4 : 2}"/>`;
+
+  if (alt) shape += `
+   <path d="M25 24L32 28L29 65M55 24L48 28L51 65"
+    fill="none" stroke="${color}" stroke-width="2"/>`;
+ } else {
+  shape = `
+   <path d="M13 13H31L29 51Q41 55 39 67
+    Q24 74 8 68V56L12 49Z" fill="url(#${id})"/>
+   <path d="M49 13H67L68 49L72 56V68
+    Q56 74 41 67Q39 55 51 51Z" fill="url(#${id})"/>
+   <path d="M10 66H37M43 66H70" stroke="#293b3d" stroke-width="5"/>`;
+
+  for (let n = 0; n <= Math.min(3, r); n++) shape += `
+   <path d="M14 ${25+n*9}H29M51 ${25+n*9}H66"
+    stroke="${color}" stroke-width="${alt ? 4 : 2}"/>`;
+
+  if (alt) shape += `
+   <path d="M16 22L27 34L16 46M64 22L53 34L64 46"
+    fill="none" stroke="${color}" stroke-width="2"/>`;
  }
-});
 
-$("panelBody").addEventListener("input",event=>{
- const target=event.target;
- const key=target.dataset.setting;
- if(!["volume","music","effects"].includes(key))return;
- settings[key]=int(Number(target.value),65,0,100);
- const output=$(key+"Value");
- if(output)output.textContent=settings[key]+"%";
- persistSettings();
-});
+ return `<svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)"
+  viewBox="0 0 80 84" aria-hidden="true">
+  <defs><linearGradient id="${id}" x2="1" y2="1">
+   <stop stop-color="#e0e6dd"/>
+   <stop offset=".45" stop-color="${color}"/>
+   <stop offset="1" stop-color="#40505d"/>
+  </linearGradient></defs>
+  <g stroke="#172b36" stroke-width="1.5"
+   stroke-linejoin="round" stroke-linecap="round">${shape}</g>
+ </svg>`;
+}
 
-$("closePanel").addEventListener("click",closePanel);
+function addItemHeader(parent, slot, index, title) {
+ const def = CATALOG[slot][index];
+ const row = el("div", parent, undefined, "itemHeader");
+ const icon = el("div", row, undefined, "itemIcon r" + def.r);
+ icon.style.setProperty("--rarity", COLORS[def.r]);
+ icon.innerHTML = itemSVG(slot, index);
+ const text = el("div", row);
+ el("h3", text, title || def.name);
+ const rarity = el("span", text, RARITIES[def.r], "pill");
+ rarity.style.color = COLORS[def.r];
+}
 
-$("panel").addEventListener("click",event=>{
- if(event.target===$("panel"))closePanel();
-});
+function slotTabs(parent, selected, onSelect) {
+ const row = el("div", parent, undefined, "slotTabs");
+ for (const slot of SLOT_IDS) {
+  const node = button(row, SLOT_NAMES[slot], () => onSelect(slot));
+  node.classList.toggle("selected", slot === selected);
+ }
+}
 
-document.querySelectorAll("nav [data-page]").forEach(button=>{
- button.addEventListener("click",()=>openPanel(button.dataset.page));
-});
+/* ===== Убежище ===== */
 
-$("settingsBtn").addEventListener("click",()=>openPanel("settings"));
-$("menuSettings").addEventListener("click",()=>openPanel("settings"));
+function renderHeroStats(root) {
+ const s = stats();
+ el("h3", root, "Характеристики героя");
+ const grid = el("div", root, undefined, "statGrid");
 
-$("mainAction").addEventListener("click",()=>{
- if(!runtime.started||runtime.paused||runtime.panel)return;
- if(runtime.mode==="home")openPanel("map");
+ for (const [name, value] of [
+  ["Уровень", state.level],
+  ["Урон", number(s.dmg)],
+  ["Здоровье", number(s.hp)],
+  ["Защита", s.red + "%"],
+  ["Критический удар", s.crit + "%"],
+  ["Множитель крита", s.cm],
+  ["Уклонение", s.dodge + "%"],
+  ["Скорость", "+" + s.speed + "%"]
+ ]) {
+  const cell = el("div", grid, undefined, "statCell");
+  el("div", cell, name, "muted");
+  el("b", cell, value);
+ }
+}
+
+function renderHome(root) {
+ paragraph(root,
+  "В убежище здоровье постепенно восстанавливается. Открытое окно приостанавливает игровой процесс.",
+  "muted"
+ );
+
+ const actions = el("div", root, undefined, "row");
+ button(actions, "Выбрать вылазку", () => openPanel("expedition"));
+ button(actions, "Лавка", () => openPanel("shop"));
+ button(actions, "Журнал", () => openPanel("journal"));
+
+ const grid = el("div", root, undefined, "grid");
+ for (const building of BUILDINGS) {
+  const level = state.buildings[building.id];
+  const c = card(grid, building.name + " · " + level + " ур.");
+  paragraph(c, building.description);
+
+  if (level >= 20) {
+   paragraph(c, "Максимальный уровень.", "good");
+   continue;
+  }
+
+  const cost = buildingCost(building.id);
+  paragraph(c, "Стоимость: " + costText(cost));
+  button(c, level ? "Улучшить" : "Восстановить",
+   () => upgradeBuilding(building.id), !canPay(cost));
+ }
+
+ el("hr", root);
+ renderHeroStats(root);
+}
+
+/* ===== Инвентарь ===== */
+
+function renderInventory(root) {
+ paragraph(root, "Предметов: " + state.inventory.length + " / 500", "muted");
+
+ slotTabs(root, UI.inventorySlot, slot => {
+  UI.inventorySlot = slot;
+  refreshPanel();
+ });
+
+ const tools = el("div", root, undefined, "row");
+ button(tools, "Лавка", () => {
+  UI.shopSlot = UI.inventorySlot;
+  openPanel("shop");
+ });
+ button(tools, "Разобрать обычное и необычное", salvageAll);
+
+ const label = el("label", root, "Авторазбор новой добычи: ", "setting");
+ const select = el("select", label);
+
+ for (const [value, title] of [
+  [-1, "Выключен"], [0, "Обычное"],
+  [1, "Обычное и необычное"], [2, "До редкого включительно"]
+ ]) {
+  const option = el("option", select, title);
+  option.value = String(value);
+ }
+
+ select.value = String(state.autoSalvage);
+ select.addEventListener("change", () => {
+  state.autoSalvage = clamp(Number(select.value), -1, 2);
+  save();
+ });
+
+ const items = state.inventory
+  .filter(item => item.slot === UI.inventorySlot)
+  .sort((a, b) =>
+   Number(isEquipped(b)) - Number(isEquipped(a)) ||
+   definition(b).r - definition(a).r ||
+   b.upgrade - a.upgrade || a.uid - b.uid
+  );
+
+ if (!items.length) paragraph(root, "В этом разделе пока нет снаряжения.");
+
+ const grid = el("div", root, undefined, "grid");
+ for (const item of items) {
+  const c = card(grid);
+  c.classList.toggle("equipped", isEquipped(item));
+  addItemHeader(c, item.slot, item.index, itemName(item));
+  paragraph(c, formatStats(itemStats(item)));
+
+  if (isEquipped(item)) paragraph(c, "Надето", "good");
+
+  const row = el("div", c, undefined, "row");
+  button(row, isEquipped(item) ? "Надето" : "Надеть",
+   () => equipItem(item.uid), isEquipped(item));
+  button(row, item.locked ? "Снять защиту" : "Защитить",
+   () => toggleLock(item.uid));
+  button(row, "Разобрать: +" + salvageValue(item),
+   () => salvageItem(item.uid), item.locked || isEquipped(item));
+
+  const limit = Math.min(40, state.buildings.forge * 2);
+  if (!state.buildings.forge) {
+   paragraph(c, "Для закалки восстановите кузницу.");
+  } else if (item.upgrade >= limit) {
+   paragraph(c, item.upgrade >= 40 ?
+    "Предельная закалка." : "Для дальнейшей закалки улучшите кузницу.");
+  } else {
+   const cost = itemUpgradeCost(item);
+   paragraph(c, "Закалка: " + costText(cost));
+   button(c, "Закалить", () => upgradeItem(item.uid), !canPay(cost));
+  }
+ }
+
+ el("hr", root);
+ renderHeroStats(root);
+}
+
+/* ===== Магазин ===== */
+
+function renderShop(root) {
+ paragraph(root,
+  "Золото: " + number(state.gold) + " · Кристаллы: " + number(state.gems),
+  "muted"
+ );
+
+ if (!state.buildings.shop) {
+  const c = card(root, "Лавка ещё закрыта");
+  const cost = buildingCost("shop");
+  paragraph(c, "Восстановление: " + costText(cost));
+  button(c, "Восстановить", () => upgradeBuilding("shop"), !canPay(cost));
+  return;
+ }
+
+ paragraph(root,
+  "Купленные предметы попадают в инвентарь. Надевайте их в разделе «Снаряжение».",
+  "muted"
+ );
+
+ slotTabs(root, UI.shopSlot, slot => {
+  UI.shopSlot = slot;
+  refreshPanel();
+ });
+
+ const grid = el("div", root, undefined, "grid");
+ const slot = UI.shopSlot;
+
+ CATALOG[slot].forEach((def, index) => {
+  const c = card(grid);
+  addItemHeader(c, slot, index);
+  paragraph(c, formatStats(def.stats));
+
+  if (def.r === 4 && def.variant === 1) {
+   paragraph(c,
+    "Феникс: 2 предмета — +5 лечения за победу; 4 предмета — +15% урона.");
+  }
+
+  const owned = state.inventory.filter(
+   item => item.slot === slot && item.index === index
+  ).length;
+
+  if (owned) paragraph(c, "В инвентаре: " + owned, "good");
+
+  const cost = shopPrice(slot, index);
+  paragraph(c, "Цена: " + costText(cost));
+  button(c, "Купить", () => buyItem(slot, index),
+   !canPay(cost) || state.inventory.length >= 500);
+ });
+
+ button(root, "Открыть снаряжение", () => openPanel("inventory"));
+}
+
+/* ===== Развитие ===== */
+
+function renderTraining(root) {
+ const yard = state.buildings.yard;
+ if (!yard) {
+  const c = card(root, "Тренировочный двор разрушен");
+  const cost = buildingCost("yard");
+  paragraph(c, "Восстановление: " + costText(cost));
+  button(c, "Восстановить", () => upgradeBuilding("yard"), !canPay(cost));
+ }
+
+ const grid = el("div", root, undefined, "grid");
+ for (const t of TRAINING) {
+  const level = t.id === "power" ? state.power : state.train[t.id];
+  const c = card(grid, t.name + " · " + level);
+  const cost = trainingCost(t.id);
+  paragraph(c, t.description + " за тренировку.");
+  paragraph(c, level >= t.cap ?
+   "Достигнут предел." : "Цена: " + number(cost) + " золота");
+  button(c, "Тренировать", () => train(t.id),
+   !yard || level >= t.cap || state.gold < cost);
+ }
+
+ el("hr", root);
+ el("h3", root, "Таланты");
+ paragraph(root,
+  "Свободных очков: " + talentAvailable() +
+  ". Новое очко — каждые два уровня после первого.", "muted");
+
+ const talents = el("div", root, undefined, "grid");
+ for (const t of TALENTS) {
+  const c = card(talents, t.name + " · " + state.talents[t.id] + " / 20");
+  paragraph(c, t.description);
+  button(c, "Изучить", () => learnTalent(t.id),
+   talentAvailable() <= 0 || state.talents[t.id] >= 20);
+ }
+
+ button(root, "Сбросить таланты: " + number(50 + state.level * 10) + " золота",
+  () => {
+   if (confirm("Сбросить таланты и вернуть потраченные очки?")) resetTalents();
+  });
+
+ el("hr", root);
+ el("h3", root, "Активное умение");
+
+ for (const [id, name, description] of [
+  ["strike", "Световой удар", "Усиленная атака. Перезарядка: 9 секунд."],
+  ["shield", "Световой щит", "Поглощает урон. Перезарядка: 14 секунд."],
+  ["heal", "Исцеление",
+   "Восстанавливает 30% здоровья и снимает яд. Перезарядка: 16 секунд."]
+ ]) {
+  const c = card(root, name);
+  c.style.marginBottom = "8px";
+  paragraph(c, description);
+  button(c, state.skill === id ? "Выбрано" : "Выбрать", () => {
+   state.skill = id;
+   save();
+   refreshPanel();
+  }, state.skill === id);
+ }
+}
+
+/* ===== Поручения и журнал ===== */
+
+function renderQuests(root) {
+ const grid = el("div", root, undefined, "grid");
+ for (const q of QUESTS) {
+  const c = card(grid, q.name);
+  paragraph(c, q.text);
+  paragraph(c, Math.min(q.goal, q.progress()) + " / " + q.goal);
+  paragraph(c, "Награда: " + costText(q.reward));
+  button(c, state.quests[q.id] ? "Получено" : "Забрать награду",
+   () => claimQuest(q.id), !!state.quests[q.id] || q.progress() < q.goal);
+ }
+ button(root, "Журнал", () => openPanel("journal"));
+}
+
+function renderJournal(root) {
+ if (!state.log.length) paragraph(root, "Здесь появится история путешествий.");
+
+ for (const entry of state.log) {
+  const row = el("div", root, undefined, "logEntry");
+  const date = new Date(entry.time);
+  el("div", row, Number.isNaN(date.getTime()) ?
+   "" : date.toLocaleString("ru-RU"), "muted");
+  el("div", row, entry.text);
+ }
+}
+
+/* ===== Карта: перемещение, масштаб, жест двумя пальцами ===== */
+
+const MAP_NODES = [
+ {id: 0, x: 330, y: 470, name: "Окраина убежища"},
+ {id: 1, x: 820, y: 310, name: "Сумрачный лес"},
+ {id: 2, x: 1270, y: 480, name: "Забытые руины"},
+ {id: 3, x: 1250, y: 150, name: "Хребет тишины"}
+];
+
+function renderMap(root) {
+ paragraph(root,
+  "Перетаскивайте карту. Масштаб: колесо мыши, кнопки или жест двумя пальцами.",
+  "muted"
+ );
+
+ const viewport = el("div", root, undefined, "mapViewport");
+ const ns = "http://www.w3.org/2000/svg";
+ const svg = document.createElementNS(ns, "svg");
+ svg.setAttribute("viewBox", "0 0 1600 800");
+ svg.setAttribute("preserveAspectRatio", "none");
+ svg.setAttribute("aria-label", "Карта земель");
+ viewport.appendChild(svg);
+
+ svg.innerHTML = `
+  <defs>
+   <linearGradient id="lfLand" x2="1" y2="1">
+    <stop stop-color="#456954"/><stop offset="1" stop-color="#263f39"/>
+   </linearGradient>
+  </defs>
+  <rect x="-10000" y="-10000" width="20000" height="20000" fill="#142d32"/>
+  <path d="M90 350Q40 160 280 100L600 65Q820 10 1020 75
+   L1290 55Q1490 85 1530 270L1490 610Q1300 770 1030 730
+   L740 765Q470 700 220 720Q65 630 90 350Z"
+   fill="url(#lfLand)" stroke="#8e9a7b" stroke-width="5"/>
+  <path d="M610 30Q700 190 650 300T720 530T690 790"
+   fill="none" stroke="#83aaa4" stroke-opacity=".5" stroke-width="20"/>
+  <path d="M330 470Q540 520 650 410T820 310
+   M820 310Q1030 340 1270 480M820 310Q1030 180 1250 150"
+   fill="none" stroke="#d2bb81" stroke-width="5"
+   stroke-dasharray="10 9" opacity=".6"/>
+  <g fill="#1d4436" stroke="#6e896b">
+   ${Array.from({length: 32}, (_, i) => {
+    const x = 700 + (i * 79) % 350;
+    const y = 150 + (i * 53) % 350;
+    return `<path d="M${x} ${y-23}l-16 31h32Z"/>`;
+   }).join("")}
+  </g>
+  <g fill="#58685f" stroke="#8a977d" stroke-width="2">
+   <path d="M1090 205L1170 65L1250 205Z"/>
+   <path d="M1170 210L1270 30L1380 210Z"/>
+   <path d="M1320 220L1410 80L1500 220Z"/>
+  </g>
+  <path d="M1130 280Q1340 240 1510 300L1510 650
+   Q1330 730 1130 630Z" fill="#24333ce8"/>
+  <path d="M1090 40Q1320 0 1520 80L1520 265
+   Q1300 290 1080 230Z" fill="#24333cdd"/>
+  ${!state.bosses[0] ? `
+   <path d="M690 120Q930 80 1110 170L1120 520
+    Q900 590 710 510Z" fill="#24333cbf"/>` : ""}
+  <text x="190" y="650" fill="#c4cdb0" opacity=".7"
+   font-size="25" font-family="Georgia,serif">Земли Последнего Фонаря</text>
+ `;
+
+ const groups = new Map();
+
+ for (const node of MAP_NODES) {
+  const available = node.id === 0 || node.id === 1 && state.bosses[0];
+  const group = document.createElementNS(ns, "g");
+  group.classList.add("mapNode");
+  group.dataset.node = String(node.id);
+  group.setAttribute("transform", `translate(${node.x} ${node.y})`);
+  group.setAttribute("tabindex", "0");
+  group.setAttribute("role", "button");
+  group.setAttribute("aria-label", node.name + (available ? "" : ", закрыто"));
+
+  group.innerHTML = `
+   <circle r="29" fill="${available ? "#365441" : "#1b2932"}"
+    stroke="#a6bc90" stroke-width="3"/>
+   <path d="M-13 10V-7L0-19L13-7V10Z"
+    fill="${available ? "#dac184" : "#76838a"}"/>
+   <text y="56" text-anchor="middle" fill="#e2dfc8"
+    font-size="22" font-family="system-ui,sans-serif">${node.name}</text>
+  `;
+
+  group.addEventListener("keydown", event => {
+   if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    selectNode(node.id);
+   }
+  });
+
+  svg.appendChild(group);
+  groups.set(node.id, group);
+ }
+
+ const controls = el("div", viewport, undefined, "mapControls");
+ const info = el("div", root, undefined, "mapInfo");
+
+ let camera = {x: 800, y: 400, zoom: 1};
+ const pointers = new Map();
+ let gesture = null;
+ let dragged = false;
+ let pressedNode = null;
+
+ function dimensions() {
+  const rect = svg.getBoundingClientRect();
+  return {
+   rect,
+   width: 1600 / camera.zoom,
+   height: 1600 / camera.zoom * rect.height / Math.max(1, rect.width)
+  };
+ }
+
+ function applyCamera() {
+  camera.x = clamp(camera.x, -300, 1900);
+  camera.y = clamp(camera.y, -300, 1100);
+  const d = dimensions();
+  svg.setAttribute("viewBox",
+   `${camera.x-d.width/2} ${camera.y-d.height/2} ${d.width} ${d.height}`);
+ }
+
+ function zoomBy(factor, clientX, clientY) {
+  const d = dimensions();
+  const px = clientX === undefined ? .5 :
+   (clientX - d.rect.left) / Math.max(1, d.rect.width);
+  const py = clientY === undefined ? .5 :
+   (clientY - d.rect.top) / Math.max(1, d.rect.height);
+
+  const worldX = camera.x + (px - .5) * d.width;
+  const worldY = camera.y + (py - .5) * d.height;
+
+  camera.zoom = clamp(camera.zoom * factor, .65, 3.5);
+
+  const next = dimensions();
+  camera.x = worldX - (px - .5) * next.width;
+  camera.y = worldY - (py - .5) * next.height;
+  applyCamera();
+ }
+
+ function selectNode(id) {
+  UI.mapSelection = id;
+
+  for (const [nodeId, group] of groups) {
+   const selected = nodeId === id;
+   group.setAttribute("aria-pressed", String(selected));
+   const circle = group.querySelector("circle");
+   circle.setAttribute("r", selected ? "35" : "29");
+   circle.setAttribute("stroke", selected ? "#ffe2a0" : "#8eaa91");
+   circle.setAttribute("stroke-width", selected ? "5" : "3");
+  }
+
+  info.replaceChildren();
+  const node = MAP_NODES.find(n => n.id === id);
+  el("h3", info, node.name);
+
+  if (id >= REGIONS.length) {
+   paragraph(info, "Эта территория пока не реализована в текущей версии.");
+   return;
+  }
+
+  const region = REGIONS[id];
+  paragraph(info, region.description);
+  paragraph(info, "Пройдено рубежей: " + state.waves[id]);
+
+  if (id === 1 && !state.bosses[0]) {
+   paragraph(info, "Сначала победите Смотрителя пепла на окраине.", "bad");
+   return;
+  }
+
+  if (runtime.mode === "battle") {
+   paragraph(info, "Для новой вылазки сначала вернитесь в убежище.", "muted");
+   button(info, "Вернуться в убежище", () => {
+    returnHome();
+    refreshPanel();
+   });
+  } else {
+   button(info, "Отправиться", () => startExpedition(id));
+  }
+ }
+
+ function rebaseGesture() {
+  const list = [...pointers.values()];
+  if (!list.length) {
+   gesture = null;
+   return;
+  }
+
+  const a = list[0];
+  const b = list[1] || a;
+  gesture = {
+   x: (a.x + b.x) / 2,
+   y: (a.y + b.y) / 2,
+   distance: Math.hypot(a.x-b.x, a.y-b.y),
+   camera: {...camera},
+   count: list.length
+  };
+ }
+
+ function pointerDown(event) {
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+  event.preventDefault();
+
+  if (!pointers.size) {
+   dragged = false;
+   const target = event.target.closest("[data-node]");
+   pressedNode = target ? Number(target.dataset.node) : null;
+  } else {
+   dragged = true;
+  }
+
+  pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
+  try { svg.setPointerCapture(event.pointerId); } catch {}
+  rebaseGesture();
+ }
+
+ function pointerMove(event) {
+  if (!pointers.has(event.pointerId) || !gesture) return;
+  event.preventDefault();
+
+  pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
+
+  const list = [...pointers.values()];
+  const a = list[0];
+  const b = list[1] || a;
+  const x = (a.x + b.x) / 2;
+  const y = (a.y + b.y) / 2;
+  const dx = x - gesture.x;
+  const dy = y - gesture.y;
+  const distance = Math.hypot(a.x-b.x, a.y-b.y);
+
+  if (Math.hypot(dx, dy) > 5 || list.length > 1) dragged = true;
+
+  camera = {...gesture.camera};
+  const before = dimensions();
+
+  if (list.length > 1 && gesture.distance > 0) {
+   camera.zoom = clamp(
+    gesture.camera.zoom * distance / gesture.distance, .65, 3.5
+   );
+  }
+
+  const after = dimensions();
+  const px = (gesture.x-before.rect.left) / Math.max(1, before.rect.width);
+  const py = (gesture.y-before.rect.top) / Math.max(1, before.rect.height);
+
+    const anchorX =
+   gesture.camera.x + (px - .5) * before.width;
+  const anchorY =
+   gesture.camera.y + (py - .5) * before.height;
+
+  camera.x = anchorX -
+   (px - .5 + dx / Math.max(1, before.rect.width)) * after.width;
+
+  camera.y = anchorY -
+   (py - .5 + dy / Math.max(1, before.rect.height)) * after.height;
+
+  applyCamera();
+ }
+
+ function pointerEnd(event) {
+  if (!pointers.has(event.pointerId)) return;
+
+  const select =
+   event.type === "pointerup" &&
+   pointers.size === 1 &&
+   !dragged &&
+   pressedNode !== null;
+
+  const nodeId = pressedNode;
+  pointers.delete(event.pointerId);
+
+  try {
+   if (svg.hasPointerCapture(event.pointerId)) {
+    svg.releasePointerCapture(event.pointerId);
+   }
+  } catch {}
+
+  if (select) selectNode(nodeId);
+
+  if (!pointers.size) {
+   pressedNode = null;
+   gesture = null;
+  } else {
+   dragged = true;
+   rebaseGesture();
+  }
+ }
+
+ function wheel(event) {
+  event.preventDefault();
+  const delta = event.deltaY *
+   (event.deltaMode === 1 ? 16 :
+    event.deltaMode === 2 ? viewport.clientHeight : 1);
+
+  zoomBy(
+   Math.exp(-clamp(delta, -300, 300) * .002),
+   event.clientX,
+   event.clientY
+  );
+ }
+
+ button(controls, "+", () => zoomBy(1.25))
+  .setAttribute("aria-label", "Приблизить карту");
+
+ button(controls, "−", () => zoomBy(.8))
+  .setAttribute("aria-label", "Отдалить карту");
+
+ button(controls, "Сброс", () => {
+  camera = {x: 800, y: 400, zoom: 1};
+  applyCamera();
+ });
+
+ svg.addEventListener("pointerdown", pointerDown);
+ svg.addEventListener("pointermove", pointerMove);
+ svg.addEventListener("pointerup", pointerEnd);
+ svg.addEventListener("pointercancel", pointerEnd);
+ svg.addEventListener("lostpointercapture", pointerEnd);
+ svg.addEventListener("wheel", wheel, {passive: false});
+
+ const resizeObserver =
+  typeof ResizeObserver !== "undefined" ?
+   new ResizeObserver(applyCamera) : null;
+
+ if (resizeObserver) resizeObserver.observe(viewport);
+ window.addEventListener("resize", applyCamera);
+
+ UI.mapCleanup = () => {
+  if (resizeObserver) resizeObserver.disconnect();
+  window.removeEventListener("resize", applyCamera);
+  svg.removeEventListener("pointerdown", pointerDown);
+  svg.removeEventListener("pointermove", pointerMove);
+  svg.removeEventListener("pointerup", pointerEnd);
+  svg.removeEventListener("pointercancel", pointerEnd);
+  svg.removeEventListener("lostpointercapture", pointerEnd);
+  svg.removeEventListener("wheel", wheel);
+  pointers.clear();
+ };
+
+ selectNode(
+  MAP_NODES.some(node => node.id === UI.mapSelection) ?
+   UI.mapSelection : state.region
+ );
+ applyCamera();
+}
+
+/* ===== Дорожные события ===== */
+
+function renderEvent(root) {
+ const event = runtime.event;
+
+ if (!event) {
+  paragraph(root, "Событие уже завершено.");
+  button(root, "Продолжить", closePanel);
+  return;
+ }
+
+ if (event === "cart") {
+  el("h3", root, "Брошенная повозка");
+  paragraph(root,
+   "У обочины стоит разбитая повозка. Можно осмотреть груз " +
+   "или передохнуть под её укрытием."
+  );
+
+  button(root, "Осмотреть груз", () => resolveEvent("search"));
+  button(root, "Отдохнуть", () => resolveEvent("rest"));
+ } else if (event === "traveler") {
+  el("h3", root, "Раненый путник");
+  paragraph(root,
+   "Путнику нужна помощь. За 15 золота он поделится " +
+   "материалами; помощь также принесёт опыт."
+  );
+
+  button(root, "Помочь: 15 золота",
+   () => resolveEvent("help"), state.gold < 15);
+
+  button(root, "Указать путь к убежищу",
+   () => resolveEvent("leave"));
+ } else if (event === "cache") {
+  el("h3", root, "Старый тайник");
+  paragraph(root,
+   "Внутри могут быть кристаллы, но замок похож на ловушку. " +
+   "Можно рискнуть или забрать только доступные материалы."
+  );
+
+  button(root, "Открыть тайник", () => resolveEvent("risk"));
+  button(root, "Забрать безопасную часть",
+   () => resolveEvent("safe"));
+ } else {
+  paragraph(root, "На дороге снова тихо.");
+  button(root, "Продолжить", () => {
+   runtime.event = null;
+   runtime.eventTimer = 35;
+   closePanel();
+   save();
+  });
+ }
+}
+
+/* ===== Настройки ===== */
+
+function renderSettings(root) {
+ el("h3", root, "Звук");
+
+ function slider(key, title) {
+  const label = el("label", root, undefined, "setting");
+  const caption = el("span", label,
+   title + ": " + settings[key] + "%");
+
+  const input = el("input", label);
+  input.type = "range";
+  input.min = "0";
+  input.max = "100";
+  input.step = "1";
+  input.value = String(settings[key]);
+  input.setAttribute("aria-label", title);
+
+  input.addEventListener("input", () => {
+   settings[key] = int(Number(input.value), 0, 0, 100);
+   caption.textContent = title + ": " + settings[key] + "%";
+   persistSettings();
+  });
+ }
+
+ function checkbox(key, title) {
+  const label = el("label", root, undefined, "setting");
+  const input = el("input", label);
+  input.type = "checkbox";
+  input.checked = settings[key];
+
+  label.append(document.createTextNode(" " + title));
+
+  input.addEventListener("change", () => {
+   settings[key] = input.checked;
+   persistSettings();
+   Renderer.draw();
+  });
+ }
+
+ function dropdown(key, title, options, numeric = false) {
+  const label = el("label", root, title + ": ", "setting");
+  const select = el("select", label);
+
+  for (const [value, name] of options) {
+   const option = el("option", select, name);
+   option.value = String(value);
+  }
+
+  select.value = String(settings[key]);
+  select.addEventListener("change", () => {
+   settings[key] = numeric ? Number(select.value) : select.value;
+   persistSettings();
+   Renderer.draw();
+  });
+ }
+
+ checkbox("mute", "Выключить весь звук");
+ slider("volume", "Общая громкость");
+ slider("music", "Музыка");
+ slider("effects", "Эффекты, окружение и речь");
+
+ paragraph(root,
+  "При открытом окне звук приостановлен. " +
+  "Изменения громкости будут слышны после закрытия настроек. " +
+  "Озвучивание реплик зависит от наличия русского голоса в браузере.",
+  "muted"
+ );
+
+ el("hr", root);
+ el("h3", root, "Изображение");
+
+ dropdown("particles", "Частицы", [
+  ["off", "Выключены"],
+  ["low", "Мало"],
+  ["medium", "Средне"],
+  ["high", "Много"]
+ ]);
+
+ dropdown("fps", "Частота отрисовки", [
+  [30, "30 кадров/с"],
+  [60, "60 кадров/с"],
+  [0, "Без ограничения"]
+ ], true);
+
+ checkbox("shake", "Тряска экрана при ударах");
+ checkbox("reducedMotion", "Уменьшить движение");
+
+ el("hr", root);
+ el("h3", root, "Сохранения");
+
+ paragraph(root,
+  savingAllowed ?
+   "Прогресс автоматически сохраняется в этом браузере. " +
+   "Экспортируйте его перед переносом игры или очисткой данных." :
+   "Автозапись отключена для защиты повреждённого сохранения. " +
+   "Можно импортировать исправный файл.",
+  savingAllowed ? "muted" : "bad"
+ );
+
+ const actions = el("div", root, undefined, "row");
+
+ button(actions, "Сохранить сейчас", () => {
+  if (!savingAllowed) {
+   toast("Автозапись заблокирована. Восстановите прогресс импортом.");
+   return;
+  }
+  if (save()) toast("Прогресс сохранён.");
+ });
+
+ button(actions, "Экспорт прогресса", exportProgress);
+ button(actions, "Импорт прогресса", () => $("importFile").click());
+
+ paragraph(root,
+  "Импорт заменяет текущий прогресс после подтверждения. " +
+  "Перед заменой рекомендуется сделать экспорт.",
+  "muted"
+ );
+
+ el("hr", root);
+ paragraph(root,
+  "Управление: пробел — пауза; Q — умение; E — защита; " +
+  "Escape — закрыть окно или переключить паузу.",
+  "muted"
+ );
+}
+
+/* ===== Кнопки и клавиатура ===== */
+
+/* Обёртки нужны, чтобы вызывались актуальные функции:
+   в части 5 к ним добавляется синхронизация звука. */
+
+$("pauseBtn").addEventListener("click", () => togglePause());
+$("settingsBtn").addEventListener("click", () => openPanel("settings"));
+$("menuSettings").addEventListener("click", () => openPanel("settings"));
+$("closePanel").addEventListener("click", () => closePanel());
+
+$("mainAction").addEventListener("click", () => {
+ if (!runtime.started || runtime.paused || runtime.panel) return;
+
+ if (runtime.mode === "home") openPanel("expedition");
  else returnHome();
 });
 
-$("skillBtn").addEventListener("click",activateSkill);
-$("guardBtn").addEventListener("click",activateGuard);
+$("skillBtn").addEventListener("click", () => activateSkill());
+$("guardBtn").addEventListener("click", () => activateGuard());
 
-function togglePause(){
- if(!runtime.started||runtime.panel)return;
- runtime.paused=!runtime.paused;
- if(runtime.paused)save();
- updateUI();
-}
+document.querySelectorAll("[data-page]").forEach(node => {
+ node.addEventListener("click", () => openPanel(node.dataset.page));
+});
 
-$("pauseBtn").addEventListener("click",togglePause);
+$("panel").addEventListener("click", event => {
+ if (event.target === $("panel")) closePanel();
+});
 
-document.addEventListener("keydown",event=>{
- const tag=event.target.tagName;
- const editable=["INPUT","SELECT","TEXTAREA"].includes(tag)||
-  event.target.isContentEditable;
+document.addEventListener("keydown", event => {
+ const target = event.target;
+ const editable = target instanceof Element &&
+  (target.matches("input,select,textarea") || target.isContentEditable);
 
- if(event.key==="Escape"){
-  if(runtime.panel){
-   event.preventDefault();
-   closePanel();
-  }
-  return;
- }
-
- // Удерживаем фокус внутри модального окна.
- if(event.key==="Tab"&&runtime.panel){
-  const controls=[...$("panel").querySelectorAll(
-   'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]'
-  )].filter(node=>node.getClientRects().length>0);
-  if(!controls.length)return;
-  const first=controls[0],last=controls[controls.length-1];
-  if(event.shiftKey&&
-   (document.activeElement===first||
-    !$("panel").contains(document.activeElement))){
-   event.preventDefault();last.focus();
-  }else if(!event.shiftKey&&
-   (document.activeElement===last||
-    !$("panel").contains(document.activeElement))){
-   event.preventDefault();first.focus();
-  }
-  return;
- }
-
- if(editable||event.repeat||event.ctrlKey||event.altKey||event.metaKey)return;
- if(!runtime.started||runtime.panel)return;
-
- if(["KeyQ","KeyE","KeyP"].includes(event.code)){
+ if (event.key === "Escape") {
+  if (editable) return;
   event.preventDefault();
-  if(event.code==="KeyQ")activateSkill();
-  if(event.code==="KeyE")activateGuard();
-  if(event.code==="KeyP")togglePause();
+
+  if (runtime.panel) closePanel();
+  else if (runtime.started) togglePause();
+
+  return;
+ }
+
+ /* Удерживаем фокус внутри открытого диалога. */
+ if (event.key === "Tab" && runtime.panel) {
+  const nodes = [...$("panel").querySelectorAll(
+   'button:not(:disabled),input:not(:disabled),' +
+   'select:not(:disabled),textarea:not(:disabled),' +
+   'a[href],[tabindex="0"]'
+  )].filter(node =>
+   node.getClientRects().length > 0 &&
+   node.getAttribute("aria-hidden") !== "true"
+  );
+
+  if (!nodes.length) {
+   event.preventDefault();
+   return;
+  }
+
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  const active = document.activeElement;
+
+  if (event.shiftKey &&
+      (active === first || !nodes.includes(active))) {
+   event.preventDefault();
+   last.focus();
+  } else if (!event.shiftKey &&
+             (active === last || !nodes.includes(active))) {
+   event.preventDefault();
+   first.focus();
+  }
+
+  return;
+ }
+
+ if (editable || event.repeat ||
+     event.ctrlKey || event.metaKey || event.altKey ||
+     !runtime.started || runtime.panel) return;
+
+ /* Не перехватываем пробел на кнопках:
+    он должен активировать кнопку обычным способом. */
+ if (event.code === "Space") {
+  if (target instanceof Element &&
+      target.closest('button,a,[role="button"]')) return;
+
+  event.preventDefault();
+  togglePause();
+ } else if (event.code === "KeyQ") {
+  event.preventDefault();
+  activateSkill();
+ } else if (event.code === "KeyE") {
+  event.preventDefault();
+  activateGuard();
  }
 });
 
-/* Продолжение — часть 5: звук, сохранения и запуск. */
-  /* ===== Часть 5/5: звук, сохранения и запуск ===== */
+/* Конец части 4.
+   Далее сразу вставляется содержимое code5new.txt.
+   Закрывающие теги script, body и html находятся в части 5. */
+ /* ===== Часть 5/5: звук, сохранения и запуск ===== */
 
 const AudioEngine=(()=>{
  const assets={
