@@ -556,8 +556,93 @@ h3 {
   position: absolute;
   inset: 0;
 
+/* Общая игровая область */
+#game {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Фон локации на весь экран, включая область под текстом */
+#game::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background-color: #303b3e;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(10, 15, 18, .35),
+      rgba(10, 15, 18, .65)
+    ),
+    var(--location-bg, url("assets/bg/street.png"));
+
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* Верхние элементы остаются читаемыми на фоне */
+#game .topbar {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(20, 27, 30, .82);
+}
+
+#game .stat {
+  background: rgba(20, 27, 30, .88);
+}
+
+#game .toolbar button {
+  background: rgba(32, 40, 43, .92);
+}
+
+/* Убираем прежний отдельный фон панели сцены */
+#scene[data-place] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+
+  height: 360px;
+  height: clamp(280px, 48svh, 460px);
+
+  margin: 0;
+  padding: 0;
+  gap: 0;
+
+  overflow: hidden;
+  isolation: isolate;
+
+  border: 0;
+  border-radius: 15px 15px 0 0;
+  background: transparent;
+}
+
+/* Отдельная область для персонажа */
+#character-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 12px;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* Один портрет, целиком внутри сцены */
+#character-portrait {
+  position: absolute;
+  inset: 0;
+
   display: block;
-  box-sizing: border-box;
   width: 100%;
   height: 100%;
   max-width: 100%;
@@ -565,10 +650,12 @@ h3 {
 
   margin: 0;
   padding: 0;
+  border: 0;
 
   object-fit: contain;
   object-position: center bottom;
 
+  background: transparent;
   pointer-events: none;
 }
 
@@ -576,12 +663,12 @@ h3 {
   display: none !important;
 }
 
-/* Название расположено отдельно от портрета */
+/* Подпись не перекрывает персонажа */
 #scene-caption {
   position: relative;
   flex: 0 0 auto;
   padding: 10px 16px 14px;
-  background: rgba(16, 22, 25, .86);
+  background: rgba(16, 22, 25, .85);
 }
 
 #scene-title,
@@ -589,11 +676,21 @@ h3 {
   overflow-wrap: anywhere;
   text-shadow: 0 2px 6px #000;
 }
-  /* Настройки фонов всех локаций */
-#scene[data-place] {
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+
+#scene-title {
+  color: #fff4e2;
+}
+
+/* Сквозь диалог слегка видна локация */
+#story-card {
+  background: rgba(24, 31, 35, .92);
+}
+
+#chapter-note {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(20, 27, 30, .85);
 }
 </style>
 </head>
@@ -1027,7 +1124,23 @@ function resolve(value) {
 function render() {
   const scene = STORY[state.node];
 
-  $("scene").dataset.place = scene.place || "hall";
+    const locationBackgrounds = {
+    street: "assets/bg/street.png",
+    hall: "assets/bg/hall.png",
+    kitchen: "assets/bg/kitchen.png",
+    storage: "assets/bg/storage.png",
+    quiet: "assets/bg/quiet.png"
+  };
+
+  const place = scene.place || "hall";
+  const backgroundPath =
+    locationBackgrounds[place] || locationBackgrounds.hall;
+
+  $("scene").dataset.place = place;
+  $("game").style.setProperty(
+    "--location-bg",
+    `url("${backgroundPath}")`
+  );
   $("scene-time").textContent = resolve(scene.time) || "Глава первая";
   $("scene-title").textContent = resolve(scene.title);
     const speaker = resolve(scene.speaker) || "Алексей";
