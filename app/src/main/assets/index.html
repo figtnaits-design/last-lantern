@@ -715,6 +715,132 @@ h3 {
   background: rgba(16, 22, 25, 0.82);
 }
 
+/* Единый фон игровой области */
+#game {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+#game::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background-color: #303b3e;
+  background-image:
+    linear-gradient(
+      rgba(10, 15, 18, 0.12),
+      rgba(10, 15, 18, 0.20)
+    ),
+    var(--location-bg, url("assets/bg/street.png"));
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Верхние элементы интерфейса */
+#game .topbar {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(20, 27, 30, 0.80);
+}
+
+#game .stat {
+  background: rgba(20, 27, 30, 0.82);
+}
+
+#game .toolbar button {
+  background: rgba(32, 40, 43, 0.90);
+}
+
+/* Сбрасываем ВСЕ старые фоны отдельных локаций */
+#game #scene[data-place] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+
+  height: 360px;
+  height: clamp(280px, 43vh, 420px);
+
+  margin: 0;
+  padding: 0;
+  gap: 0;
+
+  overflow: hidden;
+  border: 0;
+  border-radius: 15px 15px 0 0;
+  background: transparent;
+}
+
+/* Область портрета непосредственно над подписью */
+#character-stage {
+  position: relative;
+  flex: 1 1 0;
+
+  width: 100%;
+  max-width: 460px;
+  min-width: 0;
+  min-height: 0;
+
+  margin: 0 auto;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* Изображение больше не остаётся в исходном размере */
+#character-portrait {
+  position: absolute;
+  inset: 0;
+
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  object-fit: cover;
+  object-position: center top;
+
+  background: transparent;
+  pointer-events: none;
+}
+
+#character-portrait[hidden] {
+  display: none !important;
+}
+
+/* В сценах без портрета не оставляем пустую область */
+#game #scene[data-portrait="false"] {
+  height: auto;
+  min-height: 0;
+}
+
+#scene[data-portrait="false"] #character-stage {
+  display: none;
+}
+
+#scene-caption {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 10px 16px;
+  background: rgba(16, 22, 25, 0.78);
+}
+
 #scene-time,
 #scene-title {
   overflow-wrap: anywhere;
@@ -726,17 +852,17 @@ h3 {
   color: #fff4e2;
 }
 
-/* Диалог непосредственно под сценой */
+/* Диалог сразу под сценой */
 #story-card {
   margin: 0;
-  background: rgba(24, 31, 35, 0.92);
+  background: rgba(24, 31, 35, 0.88);
 }
 
 #chapter-note {
   margin-top: 10px;
   padding: 12px;
   border-radius: 12px;
-  background: rgba(20, 27, 30, 0.82);
+  background: rgba(20, 27, 30, 0.80);
 }
 </style>
 </head>
@@ -1208,6 +1334,7 @@ function render() {
 
   const portraitPath = portraits[portraitKey];
   const portrait = $("character-portrait");
+    $("scene").dataset.portrait = portraitPath ? "true" : "false";
 
   if (!portraitPath) {
     portrait.onload = null;
