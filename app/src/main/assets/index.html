@@ -589,55 +589,96 @@ h3 {
 /* Верхние элементы остаются читаемыми на фоне */
 #game .topbar {
   padding: 8px 10px;
+/* Игровая область и единый фон локации */
+#game {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Фон находится под интерфейсом, но внутри своего слоя */
+#game::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-color: #303b3e;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(10, 15, 18, 0.12),
+      rgba(10, 15, 18, 0.24)
+    ),
+    var(--location-bg, url("assets/bg/street.png"));
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Весь интерфейс располагается поверх фона */
+#game > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Читаемые верхние панели */
+#game .topbar {
+  padding: 8px 10px;
   border-radius: 12px;
-  background: rgba(20, 27, 30, .82);
+  background: rgba(20, 27, 30, 0.82);
 }
 
 #game .stat {
-  background: rgba(20, 27, 30, .88);
+  background: rgba(20, 27, 30, 0.86);
 }
 
 #game .toolbar button {
-  background: rgba(32, 40, 43, .92);
+  background: rgba(32, 40, 43, 0.90);
 }
 
-/* Убираем прежний отдельный фон панели сцены */
+/* Сцена без второго фонового изображения */
 #scene[data-place] {
-  position: relative;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
 
   width: 100%;
   min-width: 0;
   min-height: 0;
 
   height: 360px;
-  height: clamp(280px, 48svh, 460px);
+  height: clamp(280px, 43vh, 420px);
 
   margin: 0;
   padding: 0;
   gap: 0;
 
   overflow: hidden;
-  isolation: isolate;
-
   border: 0;
   border-radius: 15px 15px 0 0;
   background: transparent;
 }
 
-/* Отдельная область для персонажа */
+/* Персонаж занимает область сразу над подписью */
 #character-stage {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  margin: 0 12px;
+
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+
   overflow: hidden;
   background: transparent;
 }
 
-/* Один портрет, целиком внутри сцены */
+/* Крупный портрет: допускается обрезка нижней части */
 #character-portrait {
   position: absolute;
   inset: 0;
@@ -645,17 +686,18 @@ h3 {
   display: block;
   width: 100%;
   height: 100%;
-  max-width: 100%;
-  max-height: 100%;
+  max-width: none;
+  max-height: none;
 
   margin: 0;
   padding: 0;
   border: 0;
 
-  object-fit: contain;
-  object-position: center bottom;
+  object-fit: cover;
+  object-position: center 15%;
 
   background: transparent;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45));
   pointer-events: none;
 }
 
@@ -663,34 +705,38 @@ h3 {
   display: none !important;
 }
 
-/* Подпись не перекрывает персонажа */
+/* Подпись вплотную к персонажу и диалогу */
 #scene-caption {
   position: relative;
   flex: 0 0 auto;
-  padding: 10px 16px 14px;
-  background: rgba(16, 22, 25, .85);
+  margin: 0;
+  padding: 10px 16px;
+
+  background: rgba(16, 22, 25, 0.82);
 }
 
-#scene-title,
-#scene-time {
+#scene-time,
+#scene-title {
   overflow-wrap: anywhere;
   text-shadow: 0 2px 6px #000;
 }
 
 #scene-title {
+  margin: 4px 0 0;
   color: #fff4e2;
 }
 
-/* Сквозь диалог слегка видна локация */
+/* Диалог непосредственно под сценой */
 #story-card {
-  background: rgba(24, 31, 35, .92);
+  margin: 0;
+  background: rgba(24, 31, 35, 0.92);
 }
 
 #chapter-note {
   margin-top: 10px;
   padding: 12px;
   border-radius: 12px;
-  background: rgba(20, 27, 30, .85);
+  background: rgba(20, 27, 30, 0.82);
 }
 </style>
 </head>
