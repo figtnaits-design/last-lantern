@@ -2630,6 +2630,1110 @@ if (storageRead(AUTO_KEY) && !readSave(AUTO_KEY)) {
     "Можно начать новую игру или загрузить ручное сохранение.";
 }
 </script>
+  <style>
+/* Полноэкранное представление визуальной новеллы. */
+body.vn-mode {
+  overflow: hidden;
+  background: #10151b;
+}
+
+body.vn-mode #game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  isolation: isolate;
+}
+
+body.vn-mode .topbar {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 8;
+  margin: 0;
+  pointer-events: none;
+}
+
+body.vn-mode .topbar > * {
+  pointer-events: auto;
+}
+
+body.vn-mode .brand {
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: #111824aa;
+  font-size: 14px;
+}
+
+body.vn-mode #game > .stats,
+body.vn-mode #chapter-note {
+  display: none;
+}
+
+body.vn-mode .toolbar {
+  position: absolute;
+  top: max(68px, calc(env(safe-area-inset-top) + 58px));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 8;
+  display: flex;
+  gap: 5px;
+  margin: 0;
+}
+
+body.vn-mode .toolbar button {
+  min-height: 38px;
+  padding: 6px 9px;
+  background: #111824c9;
+  font-size: 12px;
+}
+
+body.vn-mode #scene {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+#vn-background {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transition: opacity .45s ease;
+}
+
+#vn-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    #09111b55,
+    transparent 35%,
+    #080d1699
+  );
+}
+
+body.vn-mode #scene-time,
+body.vn-mode #scene-title {
+  position: absolute;
+  left: 18px;
+  z-index: 3;
+  max-width: 70%;
+  text-shadow: 0 2px 8px #000;
+}
+
+body.vn-mode #scene-time {
+  top: 120px;
+  font-size: 11px;
+}
+
+body.vn-mode #scene-title {
+  top: 143px;
+  font-size: clamp(19px, 3vw, 30px);
+}
+
+#vn-cast {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.vn-person {
+  position: absolute;
+  bottom: 0;
+  width: 48%;
+  height: 87%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: brightness(.65);
+  opacity: .92;
+  transition: filter .35s, opacity .35s;
+}
+
+.vn-person.left {
+  left: 0;
+}
+
+.vn-person.right {
+  right: 0;
+}
+
+.vn-person.active {
+  filter: brightness(1);
+  opacity: 1;
+}
+
+body.vn-mode #story-card {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 5;
+  margin: 0 auto;
+  width: auto;
+  max-width: 1100px;
+  padding: 17px 21px 12px;
+  border: 1px solid #c1bdac80;
+  border-radius: 15px;
+  background: linear-gradient(120deg, #101827f5, #202b3af0);
+  box-shadow: 0 10px 45px #0007;
+  animation: none;
+}
+
+body.vn-mode #speaker {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 12px;
+  border-left: 3px solid var(--accent);
+  background: #ffffff08;
+}
+
+body.vn-mode #story {
+  min-height: 110px;
+  max-height: 30dvh;
+  overflow-y: auto;
+  cursor: pointer;
+  line-height: 1.65;
+}
+
+body.vn-mode #story p {
+  margin: 0;
+}
+
+body.vn-mode #choices {
+  max-height: 37dvh;
+  overflow-y: auto;
+  margin-top: 10px;
+  gap: 7px;
+}
+
+body.vn-mode #choices:empty {
+  display: none;
+}
+
+body.vn-mode #choices button {
+  background: #273447f5;
+  border-color: #b5b19b80;
+  min-height: 45px;
+  padding: 9px 12px;
+}
+
+#vn-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+#vn-controls button {
+  min-height: 34px;
+  padding: 4px 9px;
+  border-color: #8793a344;
+  background: transparent;
+  color: #d5d8df;
+  font-size: 12px;
+}
+
+#vn-controls button.enabled {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  body.vn-mode #scene-time,
+  body.vn-mode #scene-title,
+  body.vn-mode .brand {
+    display: none;
+  }
+
+  body.vn-mode .toolbar {
+    top: 10px;
+    right: 88px;
+  }
+
+  body.vn-mode #story-card {
+    padding: 10px 18px 8px;
+  }
+
+  body.vn-mode #story {
+    min-height: 65px;
+    max-height: 25dvh;
+  }
+
+  body.vn-mode #speaker {
+    margin-bottom: 4px;
+  }
+
+  body.vn-mode #choices {
+    max-height: 31dvh;
+  }
+
+  .vn-person {
+    height: 97%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vn-background,
+  .vn-person {
+    transition: none;
+  }
+}
+</style>
+
+<script>
+(() => {
+  "use strict";
+
+  /*
+   * Пути относительно index.html.
+   * Отсутствующие изображения скрываются.
+   * Эти файлы необходимо добавить отдельно.
+   */
+  const BACKGROUNDS = {
+    street: "assets/bg/street.webp",
+    hall: "assets/bg/hall.webp",
+    kitchen: "assets/bg/kitchen.webp",
+    storage: "assets/bg/storage.webp",
+    quiet: "assets/bg/quiet.webp"
+  };
+
+  const SPRITES = {
+    marina: "assets/characters/marina.png",
+    vera: "assets/characters/vera.png",
+    timur: "assets/characters/timur.png",
+    nika: "assets/characters/nika.png",
+    pavel: "assets/characters/pavel.png"
+  };
+
+  /*
+   * При необходимости укажи состав конкретной сцены.
+   * Если записи нет, используются персонажи локации.
+   */
+  const SCENE_CAST = {
+    arrival: [],
+    meeting: ["marina"],
+    team: ["timur", "vera"],
+    kitchen: ["marina", "nika"],
+    pause: ["vera"],
+    phone: ["vera"],
+    afterCall: ["vera"],
+    queue: ["nika"],
+    boxes: ["pavel", "marina"],
+    eveningTalk: ["marina", "nika"],
+    debrief: ["marina"],
+    lastTea: ["nika"],
+    ending: []
+  };
+
+  const PLACE_CAST = {
+    street: [],
+    hall: ["marina", "nika"],
+    kitchen: ["nika", "vera"],
+    storage: ["pavel", "timur"],
+    quiet: ["nika"]
+  };
+
+  const PREF_KEY = "kettle.vn.preferences.v1";
+
+  let prefs = {
+    music: false,
+    voice: false,
+    volume: 0.16,
+    speed: 27
+  };
+
+  try {
+    const saved = JSON.parse(storageRead(PREF_KEY) || "null");
+
+    if (saved && typeof saved === "object") {
+      prefs.music = saved.music === true;
+      prefs.voice = saved.voice === true;
+
+      if (Number.isFinite(saved.volume)) {
+        prefs.volume = clamp(saved.volume, 0, 0.5);
+      }
+
+      if (Number.isFinite(saved.speed)) {
+        prefs.speed = clamp(saved.speed, 10, 80);
+      }
+    }
+  } catch (_) {}
+
+  const stage = $("scene");
+  const background = document.createElement("div");
+  background.id = "vn-background";
+
+  const cast = document.createElement("div");
+  cast.id = "vn-cast";
+
+  const shade = document.createElement("div");
+  shade.id = "vn-shade";
+
+  stage.prepend(background, cast, shade);
+
+  const controls = document.createElement("nav");
+  controls.id = "vn-controls";
+  controls.setAttribute("aria-label", "Управление чтением");
+  $("story-card").appendChild(controls);
+
+  function control(label, handler) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", handler);
+    controls.appendChild(button);
+    return button;
+  }
+
+  let lines = [];
+  let lineIndex = 0;
+  let characters = [];
+  let visibleCount = 0;
+  let typing = null;
+  let autoTimer = null;
+  let auto = false;
+  let generation = 0;
+  let backgroundTicket = 0;
+  let currentBackground = "";
+  let history = [];
+  let recordedAudio = null;
+  let speaking = false;
+  let voiceTicket = 0;
+
+  const canSpeak =
+    "speechSynthesis" in window &&
+    "SpeechSynthesisUtterance" in window;
+
+  const nextButton = control("Далее", advance);
+
+  const autoButton = control("Авто", () => {
+    auto = !auto;
+    autoButton.classList.toggle("enabled", auto);
+    clearTimeout(autoTimer);
+    scheduleAuto();
+  });
+
+  control("История", () => {
+    const body = openModal("История реплик");
+
+    if (!history.length) {
+      paragraph(body, "В этой сессии пока нет прочитанных реплик.");
+      return;
+    }
+
+    for (const entry of history.slice(-100)) {
+      card(body, entry.speaker, entry.text);
+    }
+  });
+
+  const musicButton = control("Музыка", () => {
+    prefs.music = !prefs.music;
+    savePrefs();
+
+    if (prefs.music) {
+      startMusic(true);
+    } else {
+      stopMusic();
+    }
+
+    updateButtons();
+  });
+
+  const voiceButton = control("Голос", () => {
+    prefs.voice = !prefs.voice;
+    savePrefs();
+    stopVoice();
+
+    if (prefs.voice) {
+      playVoice(lines[lineIndex] || "");
+
+      if (!canSpeak) {
+        toast(
+          "Голос устройства недоступен. " +
+          "Будут использоваться добавленные аудиозаписи."
+        );
+      }
+    }
+
+    updateButtons();
+    scheduleAuto();
+  });
+
+  control("Состояние", () => {
+    if (!state) return;
+
+    const body = openModal("Состояние");
+
+    card(body, "Доверие", String(state.trust) + " / 100");
+    card(body, "Усталость", String(state.fatigue) + " / 100");
+    card(body, "Ресурсы", String(state.resources) + " / 100");
+  });
+
+  function savePrefs() {
+    storageWrite(PREF_KEY, JSON.stringify(prefs));
+  }
+
+  function updateButtons() {
+    musicButton.classList.toggle("enabled", prefs.music);
+    voiceButton.classList.toggle("enabled", prefs.voice);
+  }
+
+  /*
+   * Смена фона с предварительной загрузкой.
+   * Запоздавший ответ предыдущей картинки не меняет новую сцену.
+   */
+  function setBackground(place) {
+    const path = BACKGROUNDS[place] || "";
+    if (path === currentBackground) return;
+
+    currentBackground = path;
+    const ticket = ++backgroundTicket;
+    background.style.backgroundImage = "none";
+
+    if (!path) return;
+
+    const image = new Image();
+
+    image.onload = () => {
+      if (ticket !== backgroundTicket) return;
+      background.style.backgroundImage = 'url("' + path + '")';
+    };
+
+    image.src = path;
+  }
+
+  function setCast(scene) {
+    cast.replaceChildren();
+
+    const ids = SCENE_CAST[state.node] ||
+      PLACE_CAST[scene.place] || [];
+
+    const speaker = String(resolve(scene.speaker) || "");
+
+    ids.slice(0, 2).forEach((id, index) => {
+      const person = PEOPLE[id];
+      if (!person || !SPRITES[id]) return;
+
+      const image = document.createElement("img");
+      image.className =
+        "vn-person " + (index === 0 ? "left" : "right");
+
+      image.alt = person.name;
+
+      if (speaker.includes(person.name)) {
+        image.classList.add("active");
+      }
+
+      image.onerror = () => image.remove();
+      image.src = SPRITES[id];
+
+      cast.appendChild(image);
+    });
+  }
+
+  function stopVoice() {
+    ++voiceTicket;
+    speaking = false;
+
+    if (recordedAudio) {
+      recordedAudio.pause();
+      recordedAudio.onended = null;
+      recordedAudio.onerror = null;
+      recordedAudio = null;
+    }
+
+    if (canSpeak) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  function spokenFallback(text, ticket) {
+    if (
+      !canSpeak ||
+      !prefs.voice ||
+      ticket !== voiceTicket
+    ) {
+      speaking = false;
+      scheduleAuto();
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "ru-RU";
+    utterance.rate = 0.94;
+
+    const voices = window.speechSynthesis.getVoices();
+    const russian = voices.filter(v =>
+      /^ru(?:-|_)/i.test(v.lang)
+    );
+
+    const name = String(
+      resolve(STORY[state.node].speaker) || ""
+    );
+
+    const personIndex = Object.values(PEOPLE)
+      .findIndex(person => name.includes(person.name));
+
+    if (russian.length) {
+      utterance.voice =
+        russian[Math.max(0, personIndex) % russian.length];
+    }
+
+    // Небольшая вариация, не имитация отдельных актёров.
+    utterance.pitch =
+      personIndex === 2 || personIndex === 4 ? 0.9 : 1;
+
+    const finish = () => {
+      if (ticket !== voiceTicket) return;
+      speaking = false;
+      scheduleAuto();
+    };
+
+    utterance.onend = finish;
+    utterance.onerror = finish;
+
+    try {
+      speaking = true;
+      window.speechSynthesis.speak(utterance);
+    } catch (_) {
+      finish();
+    }
+  }
+
+  function playVoice(text) {
+    stopVoice();
+
+    if (!prefs.voice || !text || document.hidden) return;
+
+    const ticket = voiceTicket;
+
+    /*
+     * Пример имени: assets/voice/meeting_01.mp3
+     * Номер соответствует абзацу текущей сцены.
+     */
+    const filename =
+      state.node + "_" +
+      String(lineIndex + 1).padStart(2, "0") +
+      ".mp3";
+
+    const audio = new Audio("assets/voice/" + filename);
+    audio.volume = 0.9;
+    recordedAudio = audio;
+    speaking = true;
+
+    let failed = false;
+
+    const fallback = () => {
+      if (failed || ticket !== voiceTicket) return;
+      failed = true;
+      audio.pause();
+      recordedAudio = null;
+      spokenFallback(text, ticket);
+    };
+
+    audio.onerror = fallback;
+
+    audio.onended = () => {
+      if (ticket !== voiceTicket) return;
+      speaking = false;
+      recordedAudio = null;
+      scheduleAuto();
+    };
+
+    const promise = audio.play();
+
+    if (promise && typeof promise.catch === "function") {
+      promise.catch(fallback);
+    }
+  }
+
+  function stopReading() {
+    clearInterval(typing);
+    clearTimeout(autoTimer);
+    typing = null;
+    stopVoice();
+  }
+
+  function scheduleAuto() {
+    clearTimeout(autoTimer);
+
+    if (
+      !auto ||
+      typing !== null ||
+      speaking ||
+      !lines.length ||
+      lineIndex >= lines.length - 1 ||
+      !$("overlay").hidden ||
+      $("game").hidden ||
+      document.hidden
+    ) return;
+
+    const delay = Math.max(
+      1800,
+      Math.min(9000, (lines[lineIndex] || "").length * 48)
+    );
+
+    autoTimer = setTimeout(advance, delay);
+  }
+
+  function showChoices() {
+    const finished = lineIndex >= lines.length - 1 &&
+      typing === null;
+
+    $("choices").hidden = !finished;
+    nextButton.disabled = finished;
+    nextButton.textContent = typing !== null
+      ? "Показать текст"
+      : "Далее";
+  }
+
+  function drawLine() {
+    stopReading();
+
+    $("story").replaceChildren();
+    $("story").scrollTop = 0;
+
+    const text = String(lines[lineIndex] || "");
+    const p = document.createElement("p");
+    $("story").appendChild(p);
+
+    characters = Array.from(text);
+    visibleCount = 0;
+
+    history.push({
+      speaker: $("speaker").textContent,
+      text
+    });
+
+    if (history.length > 300) history.shift();
+
+    const token = generation;
+
+    playVoice(text);
+
+    if (!characters.length) {
+      typing = null;
+      showChoices();
+      scheduleAuto();
+      return;
+    }
+
+    typing = setInterval(() => {
+      if (token !== generation) {
+        clearInterval(typing);
+        typing = null;
+        return;
+      }
+
+      visibleCount = Math.min(
+        visibleCount + 1,
+        characters.length
+      );
+
+      p.textContent = characters
+        .slice(0, visibleCount)
+        .join("");
+
+      if (visibleCount >= characters.length) {
+        clearInterval(typing);
+        typing = null;
+        showChoices();
+        scheduleAuto();
+      }
+    }, prefs.speed);
+
+    showChoices();
+  }
+
+  function advance() {
+    if (
+      $("game").hidden ||
+      !$("overlay").hidden ||
+      document.hidden
+    ) return;
+
+    clearTimeout(autoTimer);
+
+    if (typing !== null) {
+      clearInterval(typing);
+      typing = null;
+
+      const p = $("story").querySelector("p");
+      if (p) p.textContent = characters.join("");
+
+      showChoices();
+      scheduleAuto();
+      return;
+    }
+
+    if (lineIndex < lines.length - 1) {
+      lineIndex++;
+      state.vnLine = lineIndex;
+      drawLine();
+      saveGame(AUTO_KEY);
+    }
+  }
+
+  $("story").addEventListener("click", advance);
+  $("story").tabIndex = 0;
+  $("story").setAttribute(
+    "aria-label",
+    "Текст истории. Нажмите, чтобы продолжить."
+  );
+
+  document.addEventListener("keydown", event => {
+    if (
+      event.repeat ||
+      !["Space", "Enter"].includes(event.code) ||
+      !$("overlay").hidden ||
+      $("game").hidden
+    ) return;
+
+    const target = event.target;
+
+    if (
+      target instanceof Element &&
+      target.closest("button, input, select, textarea, a")
+    ) return;
+
+    event.preventDefault();
+    advance();
+  });
+
+  /*
+   * Небольшая оригинальная процедурная мелодия.
+   * Не требует загрузки аудиофайлов.
+   * Это синтезаторный фон, не студийный саундтрек.
+   */
+  let audioContext = null;
+  let masterGain = null;
+  let musicTimer = null;
+  let musicStep = 0;
+
+  function musicActive() {
+    return prefs.music &&
+      !$("game").hidden &&
+      $("overlay").hidden &&
+      !document.hidden;
+  }
+
+  function note(frequency, at, duration, level) {
+    if (!audioContext || !masterGain) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
+
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level, at + 0.04);
+    gain.gain.exponentialRampToValueAtTime(
+      0.0001,
+      at + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(masterGain);
+
+    oscillator.start(at);
+    oscillator.stop(at + duration + 0.05);
+  }
+
+  function musicTick() {
+    if (!musicActive() || !audioContext) return;
+
+    const place = STORY[state.node]?.place || "hall";
+    const calm = place === "kitchen";
+    const tense = place === "quiet";
+
+    const sequences = tense
+      ? [220, 261.63, 246.94, 196, 220, 0, 174.61, 0]
+      : calm
+        ? [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 392]
+        : [220, 261.63, 329.63, 293.66, 196, 246.94, 293.66, 261.63];
+
+    const index = musicStep++ % sequences.length;
+    const frequency = sequences[index];
+    const at = audioContext.currentTime + 0.03;
+
+    if (frequency) {
+      note(frequency, at, 2.6, 0.3);
+
+      if (index % 2 === 0) {
+        note(frequency / 2, at, 3.8, 0.18);
+      }
+    }
+  }
+
+  async function startMusic(userGesture = false) {
+    if (!musicActive()) return;
+
+    const Context =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!Context) {
+      if (userGesture) toast("Синтез музыки недоступен.");
+      return;
+    }
+
+    try {
+      if (!audioContext) {
+        audioContext = new Context();
+        masterGain = audioContext.createGain();
+        masterGain.gain.value = 0;
+        masterGain.connect(audioContext.destination);
+      }
+
+      if (audioContext.state !== "running") {
+        await audioContext.resume();
+      }
+
+      // За время ожидания игрок мог закрыть сцену.
+      if (!musicActive()) return;
+
+      masterGain.gain.cancelScheduledValues(
+        audioContext.currentTime
+      );
+
+      masterGain.gain.setTargetAtTime(
+        prefs.volume,
+        audioContext.currentTime,
+        0.3
+      );
+
+      if (musicTimer === null) {
+        musicTick();
+        musicTimer = setInterval(musicTick, 1150);
+      }
+    } catch (_) {
+      if (userGesture) {
+        toast("Не удалось включить музыку.");
+      }
+    }
+  }
+
+  function stopMusic() {
+    clearInterval(musicTimer);
+    musicTimer = null;
+
+    if (audioContext && masterGain) {
+      masterGain.gain.cancelScheduledValues(
+        audioContext.currentTime
+      );
+
+      masterGain.gain.setTargetAtTime(
+        0,
+        audioContext.currentTime,
+        0.12
+      );
+    }
+  }
+
+  /*
+   * Расширяем существующий движок.
+   * Исходные STORY, сохранения и обработчики выборов остаются.
+   */
+  const originalRender = render;
+  const originalGo = go;
+  const originalShowHome = showHome;
+  const originalShowGame = showGame;
+  const originalOpenModal = openModal;
+  const originalCloseModal = closeModal;
+  const originalShowSettings = showSettings;
+  const originalShowAbout = showAbout;
+
+  go = function(node) {
+    if (state) state.vnLine = 0;
+    return originalGo(node);
+  };
+
+  showGame = function() {
+    document.body.classList.add("vn-mode");
+    originalShowGame();
+    startMusic();
+  };
+
+  showHome = function() {
+    stopReading();
+    stopMusic();
+    document.body.classList.remove("vn-mode");
+    originalShowHome();
+  };
+
+  render = function() {
+    stopReading();
+    generation++;
+
+    originalRender();
+
+    const scene = STORY[state.node];
+    const value = resolve(scene.text);
+
+    lines = Array.isArray(value)
+      ? value.map(String)
+      : [String(value || "")];
+
+    if (!lines.length) lines = [""];
+
+    lineIndex = Number.isInteger(state.vnLine)
+      ? clamp(state.vnLine, 0, lines.length - 1)
+      : 0;
+
+    state.vnLine = lineIndex;
+
+    setBackground(scene.place || "hall");
+    setCast(scene);
+
+    drawLine();
+    updateButtons();
+    startMusic();
+  };
+
+  openModal = function(title) {
+    clearTimeout(autoTimer);
+    stopVoice();
+    stopMusic();
+    return originalOpenModal(title);
+  };
+
+  closeModal = function() {
+    originalCloseModal();
+    scheduleAuto();
+    startMusic();
+  };
+
+  function rangeSetting(parent, title, value, min, max, step, onChange) {
+    const label = document.createElement("label");
+    label.className = "setting-row";
+
+    const caption = document.createElement("span");
+    caption.textContent = title;
+
+    const input = document.createElement("input");
+    input.type = "range";
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    input.value = String(value);
+
+    input.addEventListener("input", () => {
+      onChange(Number(input.value));
+      savePrefs();
+    });
+
+    label.append(caption, input);
+    parent.appendChild(label);
+  }
+
+  showSettings = function() {
+    originalShowSettings();
+
+    const body = $("modal-body");
+
+    // Убираем старое сообщение об отсутствии звука.
+    body.querySelectorAll(".notice").forEach(element => {
+      if (element.textContent.includes("нет звуков")) {
+        element.remove();
+      }
+    });
+
+    rangeSetting(
+      body,
+      "Громкость фоновой мелодии",
+      prefs.volume,
+      0,
+      0.5,
+      0.01,
+      value => {
+        prefs.volume = value;
+      }
+    );
+
+    rangeSetting(
+      body,
+      "Пауза между буквами: меньше — быстрее",
+      prefs.speed,
+      10,
+      80,
+      1,
+      value => {
+        prefs.speed = value;
+      }
+    );
+
+    paragraph(
+      body,
+      "Музыка и голос включаются кнопками под диалогом. " +
+      "Голос устройства зависит от возможностей Android WebView. " +
+      "Добавленные записи реплик имеют приоритет.",
+      "notice"
+    );
+  };
+
+  showAbout = function() {
+    originalShowAbout();
+
+    paragraph(
+      $("modal-body"),
+      "Визуальный режим: фоны и портреты загружаются из assets. " +
+      "Фоновая мелодия синтезируется на устройстве. " +
+      "При отсутствии записи голос устройства может использовать " +
+      "системный речевой сервис; его работа и доступность офлайн " +
+      "зависят от настроек устройства.",
+      "notice"
+    );
+  };
+
+  /*
+   * Старые слушатели сохранили ссылки на прежние функции.
+   * Для кнопок главного экрана переустанавливаем обработчики.
+   */
+  function rebind(id, handler) {
+    const old = $(id);
+    const replacement = old.cloneNode(true);
+    old.replaceWith(replacement);
+    replacement.addEventListener("click", handler);
+  }
+
+  rebind("home-settings", () => showSettings());
+  rebind("about-button", () => showAbout());
+  rebind("close-modal", () => closeModal());
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      clearTimeout(autoTimer);
+      stopVoice();
+      stopMusic();
+    } else {
+      scheduleAuto();
+      startMusic();
+    }
+  });
+
+  /*
+   * Повторный запуск после пользовательского жеста:
+   * браузер может запрещать звук до первого нажатия.
+   */
+  document.addEventListener("pointerdown", () => {
+    if (musicActive()) startMusic();
+  }, { passive: true });
+
+  updateButtons();
+})();
+</script>
 
 </body>
 </html>
